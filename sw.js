@@ -13,6 +13,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin !== location.origin && u.hostname !== 'cdnjs.cloudflare.com') return;
+  if (u.pathname.endsWith('/stoixeia.bin')) return;   // τα στοιχεία πάντα από το δίκτυο· χωρίς δίκτυο ισχύουν όσα έχει ήδη η σελίδα
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(req, { ignoreSearch: u.origin === location.origin });
     const net = fetch(req).then(r => {

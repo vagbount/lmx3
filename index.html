@@ -75,6 +75,9 @@ details.card summary{font-weight:700;cursor:pointer;min-height:28px}
 .dl li{grid-template-columns:minmax(0,1fr)}
 .dl .ok{color:var(--acc);font-weight:700}.dl .no{color:var(--bad);font-weight:700}
 .btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+[hidden]{display:none!important}
+#xlDet{margin-top:10px}#xlDet>summary{cursor:pointer;min-height:32px;padding-top:6px;font-weight:600}
+#keyForm input{width:auto}
 body.nodata #days,body.nodata #day,body.nodata #pv,body.nodata #chgBox,body.nodata .bar,body.nodata #minaBox{display:none}
 @media(max-width:340px){.bar .in{grid-template-columns:auto minmax(0,1fr)}.add{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -87,12 +90,23 @@ body.nodata #days,body.nodata #day,body.nodata #pv,body.nodata #chgBox,body.noda
     <div class="meta" id="meta">Φόρτωμα…</div>
   </header>
   <details class="card" id="dataBox"><summary>Στοιχεία ΛΜΧ3 <span id="dataSum" class="note"></span></summary>
-    <p class="note" id="dataIntro">Διάλεξε τα αρχεία Excel του ΛΜΧ3 από το κινητό, π.χ. από το OneDrive. Μπορείς να τα διαλέξεις όλα μαζί ή ένα-ένα· κάθε αρχείο ανανεώνει μόνο το δικό του κομμάτι.</p>
+    <div id="siteBox" hidden>
+      <p class="note" id="siteNote"></p>
+      <form id="keyForm" class="btnrow" autocomplete="off">
+        <input id="kodikos" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Κωδικός" aria-label="Κωδικός στοιχείων" style="flex:1 1 12em;min-width:0">
+        <button class="pri" type="submit">Ξεκλείδωμα</button>
+      </form>
+      <div class="st" id="siteSt" aria-live="polite"></div>
+    </div>
     <ul class="list dl" id="dataList"></ul>
-    <div class="btnrow"><button class="pri" id="pickX">Διάλεξε αρχεία Excel</button><button id="clearX">Σβήσε τα στοιχεία από τη συσκευή</button></div>
-    <input type="file" id="fXls" multiple hidden>
-    <div class="st" id="dataSt" aria-live="polite"></div>
-    <p class="note">Στον φάκελο ΛΜΧ3: <b>ΥΠΗΡΕΣΙΕΣ › ΣΥΜΠΛΗΡΩΝΩ</b> (ΔΥΝΑΜΗ, ΥΠΗΡΕΣΙΕΣ, ΣΕΝΤΟΝΙ ΟΠΛΙΤΩΝ, ΣΕΝΤΟΝΙ ΣΤΕΛΕΧΩΝ) και <b>ΟΠΛΙΣΜΟΣ › ΣΥΜΠΛΗΡΩΝΩ</b> (ΟΠΛΑ). Τα αρχεία μένουν μόνο σε αυτή τη συσκευή.</p>
+    <details id="xlDet" open><summary class="note">Φόρτωση από αρχεία Excel</summary>
+      <p class="note" id="dataIntro">Διάλεξε τα αρχεία Excel του ΛΜΧ3 από το κινητό, π.χ. από το OneDrive. Μπορείς να τα διαλέξεις όλα μαζί ή ένα-ένα· κάθε αρχείο ανανεώνει μόνο το δικό του κομμάτι.</p>
+      <div class="btnrow"><button class="pri" id="pickX">Διάλεξε αρχεία Excel</button></div>
+      <input type="file" id="fXls" multiple hidden>
+      <div class="st" id="dataSt" aria-live="polite"></div>
+      <p class="note">Στον φάκελο ΛΜΧ3: <b>ΥΠΗΡΕΣΙΕΣ › ΣΥΜΠΛΗΡΩΝΩ</b> (ΔΥΝΑΜΗ, ΥΠΗΡΕΣΙΕΣ, ΣΕΝΤΟΝΙ ΟΠΛΙΤΩΝ, ΣΕΝΤΟΝΙ ΣΤΕΛΕΧΩΝ) και <b>ΟΠΛΙΣΜΟΣ › ΣΥΜΠΛΗΡΩΝΩ</b> (ΟΠΛΑ). Τα αρχεία μένουν μόνο σε αυτή τη συσκευή.</p>
+    </details>
+    <div class="btnrow"><button id="clearX">Σβήσε τα στοιχεία από τη συσκευή</button></div>
   </details>
   <nav class="days" id="days" aria-label="Ημέρες"></nav>
   <div id="day"></div>
@@ -214,11 +228,11 @@ function chooseData() {
 }
 function renderData() {
   const missing = KINDS.filter(k => !EFF[k]);
-  $('dataSum').textContent = DATA ? (missing.length ? '· λείπει: ' + missing.map(k => X.ONOMATA[k]).join(', ') : '') : '· χρειάζονται αρχεία';
+  $('dataSum').textContent = SITE && !SITE_OK ? '· γράψε τον κωδικό' : DATA ? (missing.length ? '· λείπει: ' + missing.map(k => X.ONOMATA[k]).join(', ') : '') : '· χρειάζονται αρχεία';
   $('dataIntro').hidden = !!window.LMX_DATA && !!DATA;
   $('dataList').innerHTML = KINDS.map(k => {
     const e = EFF[k];
-    const src = !e ? (k === 'ob' ? 'λείπει · χωρίς αυτό δεν βγαίνει ο οπλισμός' : 'λείπει') : e.name ? 'αρχείο «' + e.name + '» · ' + fmtT(e.date) : 'από το laptop · ' + fmtT(e.date);
+    const src = !e ? (k === 'ob' ? 'λείπει · χωρίς αυτό δεν βγαίνει ο οπλισμός' : 'λείπει') : e.site ? 'αυτόματα από το laptop · ' + fmtT(e.date) : e.name ? 'αρχείο «' + e.name + '» · ' + fmtT(e.date) : 'από το laptop · ' + fmtT(e.date);
     return '<li><div><span class="' + (e ? 'ok' : 'no') + '">' + (e ? '✓' : '✕') + '</span> <b>' + esc(X.ONOMATA[k]) + '</b></div><div class="what">' + esc(src) + '</div></li>';
   }).join('');
   $('clearX').hidden = !Object.keys(FILES).length;
@@ -248,10 +262,83 @@ async function loadExcel(list) {
   start();
 }
 function clearExcel() {
-  if (!confirm('Να σβηστούν από αυτή τη συσκευή τα στοιχεία που φόρτωσες από Excel; Οι αλλαγές σου μένουν.')) return;
-  FILES = {}; try { localStorage.removeItem(LSD); } catch (e) { }
+  if (!confirm('Να σβηστούν από αυτή τη συσκευή τα στοιχεία του ΛΜΧ3' + (loadKey() ? ' και ο κωδικός' : '') + '; Οι αλλαγές σου μένουν.')) return;
+  FILES = {}; try { localStorage.removeItem(LSD); localStorage.removeItem(LSK); } catch (e) { }
+  SITE_OK = false;
   $('dataSt').className = 'st'; $('dataSt').textContent = 'Σβήστηκαν.';
-  start();
+  start(); renderSite('Σβήστηκαν.');
+}
+
+// ------------------------------------------------------------ στοιχεία από το site, αυτόματα
+// Το laptop (sync.js) ανεβάζει μόνο του το stoixeia.bin: τα στοιχεία κλειδωμένα με τον κωδικό του ΚΩΔΙΚΟΣ.txt.
+// "LMX1" · salt(16) · επαναλήψεις(4) · iv(12) · AES-GCM(gzip(JSON)). Ο κωδικός γράφεται μία φορά· κρατιέται μόνο το κλειδί.
+const LSK = 'lmx3-kinito-key-v1';
+let SITE = null, SITE_OK = false, SITE_T = null, siteAt = 0, xlShut = false;
+const b64 = u => { let s = ''; for (const c of new Uint8Array(u)) s += String.fromCharCode(c); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const normCode = s => String(s).normalize('NFC').toLowerCase().replace(/[\s\-_.]/g, '');
+function loadKey() { try { const k = JSON.parse(localStorage.getItem(LSK) || 'null'); return k && k.raw ? k : null; } catch (e) { return null; } }
+function renderSite(msg, bad) {
+  $('siteBox').hidden = !SITE;
+  if (!SITE) return;
+  if (!xlShut) { xlShut = true; $('xlDet').open = false; }
+  $('keyForm').hidden = SITE_OK;
+  $('siteNote').textContent = SITE_OK
+    ? 'Τα στοιχεία έρχονται μόνα τους από το laptop. Τελευταία αποστολή: ' + fmtT(SITE_T) + '.'
+    : 'Τα στοιχεία έρχονται μόνα τους από το laptop, κλειδωμένα. Γράψε τον κωδικό από το αρχείο ΚΩΔΙΚΟΣ.txt (φάκελος «ΛΜΧ3 ΚΙΝΗΤΟ», στο laptop ή στο OneDrive). Τον γράφεις μία φορά.';
+  $('siteSt').className = bad ? 'st bad' : 'st'; $('siteSt').textContent = msg || '';
+  if (!SITE_OK) $('dataBox').open = true;   // υπάρχουν στοιχεία στο site που δεν ξεκλειδώθηκαν
+  renderData();
+}
+async function fetchSite() {
+  if (window.claude || !window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined' || location.protocol === 'file:') return;
+  siteAt = Date.now();
+  let u8;
+  try {
+    const r = await fetch('stoixeia.bin', { cache: 'no-cache' });
+    if (!r.ok) return;   // δεν υπάρχει (π.χ. δοκιμή στον υπολογιστή)
+    u8 = new Uint8Array(await r.arrayBuffer());
+  } catch (e) { if (SITE || loadKey()) setMeta('χωρίς σύνδεση· τα στοιχεία που έχει ήδη το κινητό'); return; }
+  if (u8.length < 53 || String.fromCharCode(...u8.subarray(0, 4)) !== 'LMX1') return;
+  SITE = { salt: u8.slice(4, 20), it: new DataView(u8.buffer, u8.byteOffset).getUint32(20), iv: u8.slice(24, 36), ct: u8.slice(36) };
+  const k = loadKey();
+  if (k && k.salt === b64(SITE.salt) && k.it === SITE.it && await openSite(unb64(k.raw))) return;
+  if (k) { try { localStorage.removeItem(LSK); } catch (e) { } }
+  SITE_OK = false;
+  renderSite(k ? 'Ο κωδικός άλλαξε στο laptop· γράψε τον νέο.' : '', !!k);
+}
+async function openSite(raw) {
+  let d;
+  try {
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: SITE.iv }, key, SITE.ct);
+    d = JSON.parse(await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  } catch (e) { return false; }
+  const next = Object.assign({}, FILES);
+  let changed = false;
+  for (const k of KINDS) {
+    const p = d.parts && d.parts[k], cur = next[k];
+    if (!p || (cur && cur.site && cur.date === p.date)) continue;          // ίδιο με αυτό που έχει ήδη
+    if (cur && !cur.site && (cur.date || 0) > p.date) continue;            // νεότερο Excel που φόρτωσες με το χέρι
+    next[k] = { v: p.v, date: p.date, site: true }; changed = true;
+  }
+  SITE_OK = true; SITE_T = d.t;
+  if (changed) { FILES = next; try { localStorage.setItem(LSD, JSON.stringify(next)); } catch (e) { } start(); }
+  renderSite();
+  return true;
+}
+async function unlock(code) {
+  const c = normCode(code);
+  if (!SITE || !c) return;
+  const st = $('siteSt'); st.className = 'st'; st.textContent = 'Ξεκλειδώνω…';
+  try {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(c), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: SITE.salt, iterations: SITE.it }, base, 256);
+    if (!await openSite(bits)) { st.className = 'st bad'; st.textContent = 'Λάθος κωδικός.'; return; }
+    try { localStorage.setItem(LSK, JSON.stringify({ salt: b64(SITE.salt), it: SITE.it, raw: b64(bits) })); } catch (e) { }
+    $('kodikos').value = '';
+    renderSite('Ξεκλειδώθηκε. Από εδώ και πέρα ανανεώνεται μόνο του.');
+  } catch (e) { st.className = 'st bad'; st.textContent = 'Σφάλμα: ' + (e && e.message || e); }
 }
 
 // ------------------------------------------------------------ μήνες / μέρες
@@ -404,6 +491,11 @@ document.addEventListener('click', e => {
   if (t.id === 'clearX') { clearExcel(); return; }
   if (t.id === 'chgSave') { saveEdits(); return; }
 });
+document.addEventListener('submit', e => {
+  if (e.target.id === 'keyForm') { e.preventDefault(); unlock($('kodikos').value); }
+});
+// όταν ξανανοίγεις την εφαρμογή (ήταν στο παρασκήνιο), κοιτάει για νεότερα στοιχεία
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - siteAt > 60000) fetchSite(); });
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'fXls') { const fs = [...t.files]; t.value = ''; if (fs.length) loadExcel(fs); return; }
@@ -530,6 +622,7 @@ function start() {
 try {
   S.edits = loadLocal();
   start();
+  fetchSite();
   startCloud();
   downloads();
   R.init().catch(e => { $('barSt').className = 'st bad'; $('barSt').textContent = 'Δεν φορτώθηκαν τα εργαλεία PDF: ' + e.message; });
