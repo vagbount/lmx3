@@ -1,0 +1,204 @@
+/* ΛΜΧ4 - ίδια αισθητική με το ΛΜΧ3 κινητό, σε μεγάλη οθόνη.
+   VOICE: ήρεμο εργαλείο υπηρεσίας, λιτό
+   COLOUR and TYPE: χαρτί λευκό, μαύρο μελάνι, χακί-λαδί για τις ενέργειες· γραμματοσειρά συστήματος
+   LAYOUT: πλαϊνό μενού, πάνω γραμμή με τον μήνα, κάρτες και πλέγματα σαν σεντόνι */
+:root{color-scheme:light dark;--bg:light-dark(#f6f6f1,#121410);--card:light-dark(#fff,#1b1e17);--ink:light-dark(#1a1c17,#e9ebe1);--mut:light-dark(#62665a,#a3a796);--line:light-dark(#dcded3,#33372c);--acc:light-dark(#4d5a24,#b3c46f);--accInk:light-dark(#fff,#151810);--tint:light-dark(#eef0e2,#262b1d);--warn:light-dark(#8a4b00,#f0b45c);--warnBg:light-dark(#fff4e2,#2e2414);--bad:light-dark(#a3241a,#ff8a7d);--badBg:light-dark(#fdecea,#3a1d1a);--okc:light-dark(#2f6b2f,#8fd18f);
+  /* χρώματα κωδικών στο σεντόνι */
+  --t-yp:light-dark(#eef0e2,#2a301f);--t-kef:light-dark(#dfe4c4,#3a4326);--t-ex:light-dark(#dff1dc,#1f3a22);--t-ad:light-dark(#dde9f7,#1c2c40);--t-ap:light-dark(#ece2f5,#30233d);--t-ypm:light-dark(#d9f0ee,#173634);--t-el:light-dark(#ececec,#2b2b2b);--t-un:light-dark(#fde2df,#4a201c);
+  --we:light-dark(#fbf4ea,#1d1a14);--sel:light-dark(rgba(77,90,36,.18),rgba(179,196,111,.22));--side:light-dark(#eceee3,#171a13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+select,input,button,textarea{font:inherit;color:var(--ink)}
+select,input,textarea{background:var(--card);border:1px solid var(--line);border-radius:6px;min-height:32px;padding:0 8px}
+textarea{padding:6px 8px;min-height:60px;resize:vertical}
+button{min-height:32px;border-radius:6px;border:1px solid var(--line);background:var(--card);padding:0 12px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mut)}
+button.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600}
+button.pri:hover{filter:brightness(1.08)}
+button.bad{color:var(--bad)}
+button.ghost{border-color:transparent;background:transparent}
+button.ghost:hover{background:var(--tint)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+[hidden]{display:none!important}
+a{color:var(--acc)}
+kbd{font:12px ui-monospace,Consolas,monospace;background:var(--tint);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px}
+
+/* ---------------------------------------------------------------- πλαίσιο */
+.app{display:grid;grid-template-columns:212px minmax(0,1fr);height:100vh}
+.side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow-y:auto}
+.brand{padding:16px 16px 10px;display:flex;align-items:baseline;gap:8px}
+.brand b{font-size:22px;letter-spacing:-.02em}
+.brand span{font-size:12px;color:var(--mut)}
+.nav{display:flex;flex-direction:column;padding:4px 8px 12px;gap:1px}
+.nav h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 8px 4px;font-weight:600}
+.nav button{display:flex;align-items:center;gap:10px;border:0;background:transparent;text-align:left;padding:0 10px;min-height:34px;border-radius:6px;font-size:14px}
+.nav button:hover{background:var(--tint)}
+.nav button.on{background:var(--acc);color:var(--accInk);font-weight:600}
+.nav button svg{width:17px;height:17px;flex:none;opacity:.85}
+.nav button .n{margin-left:auto;font-size:11px;background:var(--warnBg);color:var(--warn);border-radius:9px;padding:0 6px;line-height:17px}
+.side .foot{margin-top:auto;padding:10px 16px 14px;font-size:12px;color:var(--mut);border-top:1px solid var(--line)}
+.side .foot .row{display:flex;justify-content:space-between;gap:6px}
+
+.main{display:flex;flex-direction:column;min-height:0}
+.top{display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--card);min-height:56px;flex-wrap:wrap}
+.top h1{font-size:19px;margin:0;letter-spacing:-.01em;margin-right:auto}
+.mon{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+.mon button{border:0;background:transparent;min-height:32px;padding:0 9px;font-size:16px}
+.mon select{border:0;background:transparent;min-height:32px;font-weight:600;padding:0 4px;text-align:center}
+.status{font-size:12px;color:var(--mut);min-width:9em;text-align:right}
+.status.bad{color:var(--bad);font-weight:600}
+.view{flex:1;overflow:auto;padding:16px 20px 40px;position:relative}
+.view.flush{padding:0;overflow:hidden;display:flex;flex-direction:column}
+
+/* ---------------------------------------------------------------- κάρτες */
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 14px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h2 span{font-size:12px;font-weight:400;color:var(--mut)}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.cols-day{display:grid;grid-template-columns:minmax(380px,560px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1100px){.cols-day,.cols2{grid-template-columns:minmax(0,1fr)}}
+.note{font-size:12.5px;color:var(--mut)}
+.st{font-size:13px;color:var(--mut);min-height:18px}
+.st.bad{color:var(--bad)}.st.ok{color:var(--okc)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.warn{background:var(--warnBg);border-color:transparent;color:var(--warn)}
+.warn ul{margin:4px 0 0;padding-left:18px}
+.badbox{background:var(--badBg);border-color:transparent;color:var(--bad)}
+.empty{color:var(--mut);font-size:13px;padding:6px 0}
+.pill{display:inline-block;background:var(--tint);border-radius:6px;padding:2px 8px;font-size:12px;color:var(--mut)}
+.cnt{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px;color:var(--mut)}
+.cnt span{background:var(--tint);border-radius:6px;padding:3px 8px}
+.cnt b{color:var(--ink)}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+label.f > input,label.f > select{color:var(--ink);font-size:14px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 12px}
+.form .full{grid-column:1/-1}
+.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer}
+.chk input{min-height:0;width:16px;height:16px;accent-color:var(--acc)}
+
+/* ---------------------------------------------------------------- ημέρα (όπως το κινητό) */
+.days{display:flex;gap:5px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin}
+.days button{flex:none;width:46px;min-height:52px;padding:3px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;position:relative}
+.days button b{font-size:17px}.days button small{font-size:11px;color:var(--mut)}
+.days button.we small{color:var(--bad)}
+.days button.today{border-color:var(--acc)}
+.days button.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}.days button.on small{color:var(--accInk)}
+.dayt{font-size:20px;font-weight:700;margin:2px 0 6px}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+ul.list li:first-child{border-top:0}
+.who{font-weight:600;overflow-wrap:anywhere}
+.what{font-size:12.5px;color:var(--mut);grid-column:1}
+.what b{color:var(--ink);font-weight:600}
+li button.x{grid-row:1/span 2;grid-column:2;width:32px;padding:0;color:var(--bad);border-color:transparent;background:transparent}
+li button.x:hover{background:var(--badBg)}
+.ep{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mut)}
+.ep input{width:8em;min-height:28px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);align-items:end}
+.add label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+.pvbox{position:sticky;top:0}
+.pages{display:flex;flex-direction:column;gap:14px;align-items:center}
+.pages figure{margin:0}.pages canvas{display:block;box-shadow:0 1px 5px rgba(0,0,0,.22);background:#fff;border-radius:2px}
+.pages figcaption{font-size:11.5px;color:var(--mut);margin-top:4px;text-align:center}
+.pagesRow{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start}
+
+/* ---------------------------------------------------------------- πλέγμα (σεντόνι) */
+.gridbar{display:flex;align-items:center;gap:8px;padding:8px 20px;border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}
+.gridbar .sp{flex:1}
+.gridwrap{flex:1;overflow:auto;position:relative;outline:none}
+table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;user-select:none}
+table.g th,table.g td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0 4px;height:26px;white-space:nowrap;text-align:center;background:var(--card)}
+table.g thead th{position:sticky;top:0;z-index:3;background:var(--side);font-weight:600;font-size:11.5px;line-height:1.15;padding:3px 2px;height:auto}
+table.g thead th small{display:block;font-weight:400;color:var(--mut);font-size:10.5px}
+table.g thead th.we small{color:var(--bad)}
+table.g thead th.today{box-shadow:inset 0 -3px 0 var(--acc)}
+table.g .fx{position:sticky;z-index:2;text-align:left}
+table.g thead .fx{z-index:4}
+table.g td.fx{background:var(--card)}
+table.g td.c{min-width:44px;max-width:120px;overflow:hidden;text-overflow:ellipsis;cursor:cell}
+table.g td.c.wide{min-width:118px;text-align:left}
+table.g td.we{background:var(--we)}
+table.g td.sum{background:var(--tint);font-weight:600;color:var(--mut);min-width:34px}
+table.g td.ro{color:var(--mut)}
+table.g tr.gone td.fx{color:var(--bad);text-decoration:line-through}
+table.g tr:hover td.fx{background:var(--tint)}
+table.g td.k-ΥΠΗΡΕΣΙΑ{background:var(--t-yp)}
+table.g td.k-ΚΕΦΑΛΙΔΑ{background:var(--t-kef)}
+table.g td.k-ΕΞΟΔΟΣ{background:var(--t-ex)}
+table.g td.k-ΑΔΕΙΑ{background:var(--t-ad)}
+table.g td.k-ΑΠΟΣΠΑΣΗ{background:var(--t-ap)}
+table.g td.k-ΥΠΗΡΕΣΙΑΚΟ{background:var(--t-ypm)}
+table.g td.k-ΕΛΕΥΘΕΡΟΣ{background:var(--t-el)}
+table.g td.k-un{background:var(--t-un);color:var(--bad);font-weight:600}
+table.g td.s{box-shadow:inset 0 0 0 999px var(--sel)}
+table.g td.cur{outline:2px solid var(--acc);outline-offset:-2px}
+table.g td.cpy{outline:1px dashed var(--acc);outline-offset:-3px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--mut)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid var(--line)}
+.cellpop{position:fixed;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.22);min-width:240px;max-width:420px}
+.cellpop input{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;min-height:34px;font-weight:600}
+.cellpop ul{list-style:none;margin:0;padding:4px;max-height:300px;overflow:auto}
+.cellpop li{padding:4px 8px;border-radius:5px;cursor:pointer;display:flex;gap:10px;align-items:baseline}
+.cellpop li b{min-width:5.5em}
+.cellpop li span{color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cellpop li.on{background:var(--acc);color:var(--accInk)}.cellpop li.on span{color:var(--accInk)}
+.cellpop li i{width:10px;height:10px;border-radius:3px;flex:none;align-self:center;border:1px solid var(--line)}
+.cellpop .h{font-size:11px;color:var(--mut);padding:4px 8px 6px;border-top:1px solid var(--line)}
+.tip{position:fixed;z-index:60;background:var(--ink);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:5px;pointer-events:none;max-width:320px}
+
+/* ---------------------------------------------------------------- πίνακες επεξεργασίας (δύναμη, κατάλογος, όπλα) */
+.tbl{overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);max-height:calc(100vh - 210px)}
+table.t{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:13px}
+table.t th{position:sticky;top:0;z-index:2;background:var(--side);font-size:11.5px;font-weight:600;text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t td{border-bottom:1px solid var(--line);padding:2px 3px;vertical-align:middle}
+table.t td input,table.t td select{width:100%;min-height:28px;border-color:transparent;background:transparent;padding:0 5px}
+table.t td input:hover,table.t td select:hover{border-color:var(--line)}
+table.t td input:focus,table.t td select:focus{border-color:var(--acc);background:var(--card)}
+table.t td.n{color:var(--mut);text-align:right;padding-right:8px;font-size:12px;width:36px}
+table.t td.act{white-space:nowrap;width:1%}
+table.t td.act button{min-height:26px;padding:0 6px;border-color:transparent;background:transparent;color:var(--mut)}
+table.t td.act button:hover{background:var(--tint);color:var(--ink)}
+table.t td.act button.del:hover{background:var(--badBg);color:var(--bad)}
+table.t tr.hl td{background:var(--warnBg)}
+table.t tr.flt{display:none}
+table.t td.chg input{font-weight:600}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.toolbar .sp{flex:1}
+.toolbar input[type=search]{width:16em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:26px;padding:0 8px;font-size:12px;background:var(--card)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--acc);color:var(--accInk);font-weight:600}
+
+/* ---------------------------------------------------------------- σύνολα */
+table.sum{border-collapse:collapse;font-size:12.5px;width:max-content}
+table.sum th,table.sum td{border:1px solid var(--line);padding:3px 7px;text-align:center}
+table.sum th{background:var(--side);font-size:11.5px;position:sticky;top:0}
+table.sum td.l{text-align:left;white-space:nowrap}
+table.sum td.z{color:var(--line)}
+table.sum tr.sec td{background:var(--tint);font-weight:700;text-align:left}
+.bar{display:inline-block;height:8px;background:var(--acc);border-radius:4px;vertical-align:middle;opacity:.7}
+
+/* ---------------------------------------------------------------- διάλογοι, μηνύματα */
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px 20px;max-width:560px;width:calc(100% - 40px);box-shadow:0 18px 50px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h2{margin:0 0 10px;font-size:17px}
+dialog .btnrow{justify-content:flex-end;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:13.5px;z-index:80;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:80vw}
+.toast button{margin-left:12px;min-height:26px;background:transparent;color:inherit;border-color:currentColor}
+.welcome{max-width:720px;margin:40px auto}
+.welcome h2{font-size:24px;margin:0 0 6px}
+.files{list-style:none;margin:0;padding:0}
+.files li{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.files li:first-child{border-top:0}
+.files li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ok{color:var(--okc);font-weight:700}.no{color:var(--bad);font-weight:700}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.daypick{display:grid;grid-template-columns:repeat(7,40px);gap:4px}
+.daypick button{min-height:34px;padding:0;font-size:13px}
+.daypick button.we{color:var(--bad)}
+.daypick button.on{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:600}
+.daypick .wd{font-size:11px;color:var(--mut);text-align:center}

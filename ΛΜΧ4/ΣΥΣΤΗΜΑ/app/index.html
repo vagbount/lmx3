@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ΛΜΧ4</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234d5a24'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='14' font-weight='700' fill='white' text-anchor='middle'%3E4%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><b>ΛΜΧ4</b><span>υπηρεσίες · οπλισμός</span></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot" id="foot"></div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <h1 id="title">ΛΜΧ4</h1>
+      <button class="ghost" id="undo" title="Αναίρεση (Ctrl+Z)" disabled>↶ Αναίρεση</button>
+      <button class="ghost" id="redo" title="Επανάληψη (Ctrl+Y)" disabled>↷</button>
+      <div class="mon" id="monBox"><button id="mPrev" title="Προηγούμενος μήνας" aria-label="Προηγούμενος μήνας">‹</button><select id="mina" aria-label="Μήνας"></select><button id="mNext" title="Επόμενος μήνας" aria-label="Επόμενος μήνας">›</button></div>
+      <div class="status" id="status" aria-live="polite"></div>
+    </div>
+    <div class="view" id="view"><p class="note" style="padding:20px">Φόρτωμα…</p></div>
+  </main>
+</div>
+<div id="pop"></div>
+<script src="engine.js"></script>
+<script src="render.js"></script>
+<script src="core.js"></script>
+<script src="grid.js"></script>
+<script src="pages.js"></script>
+<script src="pages2.js"></script>
+</body>
+</html>
