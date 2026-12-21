@@ -58,7 +58,7 @@ function parts(data) {
 
 function git(repo, args, timeout = 60000) {
   return new Promise((resolve, reject) => {
-    execFile('git', ['-C', repo, ...args], { timeout, windowsHide: true, env: Object.assign({}, process.env, { GIT_TERMINAL_PROMPT: '0' }) },
+    execFile('git', ['-C', repo, ...args], { timeout, windowsHide: true, env: Object.assign({}, process.env, { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }) },
       (e, so, se) => e ? reject(new Error((se || so || e.message).toString().trim().split('\n').slice(-2).join(' '))) : resolve(String(so)));
   });
 }
@@ -76,7 +76,7 @@ async function doSync(data, force) {
   if (!force && st.dataH === dataH && st.keyH === keyH && st.pushed) { st.last = { t: new Date().toISOString(), ok: true, msg: 'Το κινητό έχει ήδη αυτά τα στοιχεία.' }; saveState(st); return status(); }
 
   // salt / επαναλήψεις: όπως στο υπάρχον stoixeia.bin, αν ανοίγει με τον ίδιο κωδικό
-  let salt = null, it = 250000;
+  let salt = null, it = 600000;
   try {
     const old = fs.readFileSync(w.bin);
     if (old.length > 52 && old.subarray(0, 4).toString('latin1') === 'LMX1') {
@@ -92,7 +92,7 @@ async function doSync(data, force) {
   if (!salt) salt = crypto.randomBytes(16);
   const key = crypto.pbkdf2Sync(code, salt, it, 32, 'sha256');
   const iv = crypto.randomBytes(12);
-  const plain = zlib.gzipSync(Buffer.from(JSON.stringify({ t: new Date().toISOString(), apo: 'ΛΜΧ4', parts: p }), 'utf8'));
+  const plain = zlib.gzipSync(Buffer.from(JSON.stringify({ v: 1, t: new Date().toISOString(), apo: 'ΛΜΧ4', parts: p }), 'utf8'));
   const c = crypto.createCipheriv('aes-256-gcm', key, iv);
   const ct = Buffer.concat([c.update(plain), c.final(), c.getAuthTag()]);
   const head = Buffer.alloc(24); head.write('LMX1', 0, 'latin1'); salt.copy(head, 4); head.writeUInt32BE(it, 20);
@@ -101,13 +101,21 @@ async function doSync(data, force) {
   st.dataH = dataH; st.keyH = keyH; st.pushed = false;
   const kb = Math.round((head.length + iv.length + ct.length) / 1024);
   try {
-    await git(w.repo, ['add', 'stoixeia.bin']);
-    const msg = 'Στοιχεία ΛΜΧ4 (κλειδωμένα) ' + store.stampT().replace(/(\d\d)(\d\d)\d\d$/, '$1:$2');
-    try { await git(w.repo, ['commit', '-m', msg]); } catch (e) { if (!/nothing to commit|nothing added/i.test(e.message)) throw e; }
-    try { await git(w.repo, ['push'], 90000); }
+    // όπως το sync.js: στο ιστορικό μένει μόνο η τελευταία αποστολή στοιχείων (amend), push στο main
+    await git(w.repo, ['add', '--', 'stoixeia.bin']);
+    if ((await git(w.repo, ['diff', '--cached', '--name-only', '--', 'stoixeia.bin'])).trim()) {
+      const msg = 'Στοιχεία ΛΜΧ4 (κλειδωμένα) ' + store.stampT().replace(/(\d\d)(\d\d)\d\d$/, '$1:$2');
+      const prev = (await git(w.repo, ['log', '-1', '--format=%s'])).trim();
+      const only = (await git(w.repo, ['diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD'])).trim();
+      if (/^Στοιχεία ΛΜΧ[34]/.test(prev) && only === 'stoixeia.bin') await git(w.repo, ['commit', '-q', '--amend', '-m', msg, '--', 'stoixeia.bin']);
+      else await git(w.repo, ['commit', '-q', '-m', msg, '--', 'stoixeia.bin']);
+    }
+    try { await git(w.repo, ['push', '-q', '--force-with-lease', 'origin', 'HEAD:main'], 90000); }
     catch (e) {
-      await git(w.repo, ['pull', '--rebase', '-X', 'theirs'], 90000);
-      await git(w.repo, ['push'], 90000);
+      // κάτι άλλαξε στο site από αλλού: τα στοιχεία μας μπαίνουν πάνω στο τελευταίο main
+      await git(w.repo, ['fetch', '-q', 'origin', 'main'], 90000);
+      await git(w.repo, ['rebase', '-X', 'theirs', 'origin/main'], 90000).catch(async x => { await git(w.repo, ['rebase', '--abort']).catch(() => { }); throw x; });
+      await git(w.repo, ['push', '-q', '--force-with-lease', 'origin', 'HEAD:main'], 90000);
     }
     st.pushed = true;
     st.last = { t: new Date().toISOString(), ok: true, msg: 'Ανέβηκαν στο site (' + kb + ' KB). Στο κινητό σε 1-2 λεπτά.' };

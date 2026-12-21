@@ -88,7 +88,7 @@ document.addEventListener('click', async e => {
 const nextR = list => Math.max(5, ...list.map(r => +r._r || 0)) + 1;
 function extraCols(list, known) {
   const seen = new Set(known.map(c => c.key)), out = [];
-  for (const r of list) for (const k of Object.keys(r)) if (!seen.has(k) && !k.startsWith('_') && !k.startsWith('#')) { seen.add(k); out.push({ key: k, label: k }); }
+  for (const r of list) for (const k of Object.keys(r)) if (!seen.has(k) && !k.startsWith('_') && !k.startsWith('#') && k !== 'Α/Α') { seen.add(k); out.push({ key: k, label: k }); }
   return out;
 }
 
@@ -197,13 +197,13 @@ A.register('kat', {
     const known = [
       { key: 'ΚΩΔΙΚΟΣ', label: 'ΚΩΔΙΚΟΣ', w: 80, upper: true },
       { key: 'ΕΝΟΤΗΤΑ', label: 'ΕΝΟΤΗΤΑ', w: 150, list: enot },
-      { key: 'ΣΕΙΡΑ', label: 'ΣΕΙΡΑ', w: 50 },
-      { key: 'ΒΑΡΔΙΑ', label: 'ΒΑΡΔΙΑ', w: 50, help: 'Πού κάθεται η γραμμή μέσα στην ενότητα: 1, 2, 3...' },
-      { key: 'ΘΕΣΗ', label: 'ΘΕΣΗ', w: 90, help: 'Κενό = «Νο 1ο» από τη ΒΑΡΔΙΑ' },
+      { key: 'ΣΕΙΡΑ ΕΝΟΤΗΤΑΣ', label: 'ΣΕΙΡΑ ΕΝ.', w: 50, help: 'Για την «Ταξινόμηση κατά σειρά»' },
+      { key: 'ΝΟΥΜΕΡΟ', label: 'ΝΟΥΜΕΡΟ', w: 50, help: 'Πού κάθεται η γραμμή μέσα στην ενότητα: 1, 2, 3...' },
+      { key: 'ΘΕΣΗ', label: 'ΘΕΣΗ', w: 90, help: 'Κενό = «Νο 1ο» από το ΝΟΥΜΕΡΟ' },
       { key: 'ΩΡΕΣ', label: 'ΩΡΕΣ', w: 150, list: () => D.wraria },
       { key: 'ΠΟΙΟΣ', label: 'ΠΟΙΟΣ', type: 'select', options: ['ΟΠΛΙΤΗΣ', 'ΣΤΕΛΕΧΟΣ'], w: 90 },
       { key: 'ΤΥΠΟΣ', label: 'ΤΥΠΟΣ', type: 'select', options: A.TYPOI, w: 110 },
-      { key: 'ΜΕΤΡΑΕΙ ΩΣ', label: 'ΜΕΤΡΑΕΙ ΩΣ', type: 'select', options: ['', 'ΦΡΟΥΡΑ', 'ΔΙΑΝΥΚΤΕΡΕΥΣΗ', 'ΑΠΩΝ'], w: 120 },
+      { key: 'ΜΕΤΡΑΕΙ ΩΣ', label: 'ΜΕΤΡΑΕΙ ΩΣ', type: 'select', options: ['', 'ΦΡΟΥΡΑ', 'ΔΙΑΝΥΚΤΕΡΕΥΣΗ', 'ΑΠΩΝ', 'ΟΧΙ'], w: 120 },
       { key: 'ΘΑΛΑΜΙΖΕΤΑΙ', label: 'ΘΑΛΑΜ.', type: 'select', options: ['', 'ΝΑΙ', 'ΟΧΙ'], w: 60 },
       { key: 'ΠΟΥ ΘΑΛΑΜΙΖΕΤΑΙ', label: 'ΠΟΥ ΘΑΛΑΜΙΖΕΤΑΙ', w: 150 },
       { key: 'ΕΧΕΙ ΥΠΗΡΕΣΙΑΚΟ', label: 'ΥΠΗΡΕΣΙΑΚΟ', type: 'select', options: ['', 'ΝΑΙ', 'ΟΧΙ'], w: 70 },
@@ -216,7 +216,7 @@ A.register('kat', {
       cols: known.concat(extraCols(D.yp, known)),
       rowName: r => txt(r['ΚΩΔΙΚΟΣ']) || 'κενή γραμμή',
       delNote: 'Όπου υπάρχει στα σεντόνια, θα τυπώνεται στις «ΛΟΙΠΕΣ ΥΠΗΡΕΣΙΕΣ» μέχρι να τον ξαναβάλεις.',
-      tools: '<button id="katSort" title="Ταξινόμηση κατά ΣΕΙΡΑ και ΒΑΡΔΙΑ">Ταξινόμηση κατά σειρά</button>',
+      tools: '<button id="katSort" title="Ταξινόμηση κατά ΣΕΙΡΑ ΕΝΟΤΗΤΑΣ και ΝΟΥΜΕΡΟ">Ταξινόμηση κατά σειρά</button>',
       newRow: D => ({ _r: nextR(D.yp), 'ΚΩΔΙΚΟΣ': '', 'ΠΟΙΟΣ': 'ΟΠΛΙΤΗΣ', 'ΤΥΠΟΣ': 'ΥΠΗΡΕΣΙΑ' }),
       onMove: D => { D.yp.forEach((r, i) => { r._r = 6 + i; }); },
       onSet: (r, k, val, D, old) => {
@@ -242,7 +242,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'katSort') {
     A.commit('Ταξινόμηση καταλόγου', D => {
       const n = v => { const x = parseFloat(txt(v)); return isNaN(x) ? 1e6 : x; };
-      D.yp = D.yp.map((r, i) => [r, i]).sort((a, b) => n(a[0]['ΣΕΙΡΑ']) - n(b[0]['ΣΕΙΡΑ']) || n(a[0]['ΒΑΡΔΙΑ']) - n(b[0]['ΒΑΡΔΙΑ']) || a[1] - b[1]).map(x => x[0]);
+      D.yp = D.yp.map((r, i) => [r, i]).sort((a, b) => n(a[0]['ΣΕΙΡΑ ΕΝΟΤΗΤΑΣ']) - n(b[0]['ΣΕΙΡΑ ΕΝΟΤΗΤΑΣ']) || n(a[0]['ΝΟΥΜΕΡΟ']) - n(b[0]['ΝΟΥΜΕΡΟ']) || a[1] - b[1]).map(x => x[0]);
       D.yp.forEach((r, i) => { r._r = 6 + i; });
     });
   }
@@ -280,7 +280,7 @@ A.register('opla', {
     });
     // ρυθμίσεις οπλισμού
     const keys = ['ΜΟΝΑΔΑ', 'ΔΙΟΙΚΗΤΗΣ', 'ΑΞΚΟΣ ΟΠΛΙΣΜΟΥ', 'ΦΡΑΣΗ ΓΙΑ ΤΟΝ ΑΠΟΥΣΙΑΖΟΝΤΑ'];
-    for (const k of Object.keys(OL.ryth || {})) if (!keys.includes(k)) keys.push(k);
+    for (const k of Object.keys(OL.ryth || {})) if (!keys.includes(k) && !isTitle(k)) keys.push(k);
     const ste = A.steOpts().map(o => o.v);
     v.insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:14px"><h2>Ρυθμίσεις οπλισμού <span>κενό = από τις γενικές Ρυθμίσεις</span></h2><div class="form">' + keys.map(k => {
       const val = txt((OL.ryth || {})[k]);
@@ -306,6 +306,8 @@ document.addEventListener('click', e => {
 });
 
 // ============================================================ ΡΥΘΜΙΣΕΙΣ
+// γραμμές-τίτλοι και σημειώσεις των φύλλων ρυθμίσεων του ΛΜΧ3
+const isTitle = k => /^ΡΥΘΜΙΣΕΙΣ/.test(k) || /[.!]$/.test(k) || k.length > 45;
 const RYTH = [
   ['Μονάδα και έντυπο', [['ΜΟΝΑΔΑ', 'text', 'ΛΟΧΟΣ ΜΗΧΑΝΙΚΟΥ'], ['ΤΙΤΛΟΣ', 'text', 'ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ']]],
   ['Υπογραφές', [['ΔΙΟΙΚΗΤΗΣ', 'ste', 'ο μόνιμος διοικητής'], ['ΚΑΘΗΚΟΝΤΑ ΔΙΟΙΚΗΤΗ', 'ste', 'όποιος υπογράφει τώρα'], ['ΑΧΙΑΣ ΛΟΧΟΥ', 'ste', ''], ['ΦΡΑΣΗ ΑΝΑΠΛΗΡΩΤΗ', 'text', '(Για τον απουσιάζοντα Διοικητή)']]],
@@ -327,7 +329,7 @@ A.register('ryth', {
       }
       h += '</div></div>';
     }
-    const others = Object.keys(D.ryth).filter(k => !known.has(k));
+    const others = Object.keys(D.ryth).filter(k => !known.has(k) && !isTitle(k));
     h += '<div class="card"><h2>Άλλες ρυθμίσεις <span>όπως ήρθαν από τον ΛΜΧ3</span></h2><div class="form">' + (others.map(k => '<label class="f">' + esc(k) + '<input data-ryth="' + esc(k) + '" value="' + esc(txt(D.ryth[k])) + '"></label>').join('') || '<p class="note">Καμία.</p>') +
       '</div><div class="btnrow" style="margin-top:10px"><input id="rNewK" placeholder="ΝΕΑ ΡΥΘΜΙΣΗ" style="width:16em"><button id="rNew">Πρόσθεσε</button></div></div>';
     h += '</div><div>';
