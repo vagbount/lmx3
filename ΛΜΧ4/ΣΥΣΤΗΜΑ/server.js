@@ -56,6 +56,14 @@ function findBrowser() {
   const bases = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
   const rel = ['Microsoft\\Edge\\Application\\msedge.exe', 'Google\\Chrome\\Application\\chrome.exe', 'BraveSoftware\\Brave-Browser\\Application\\brave.exe'];
   for (const r of rel) for (const b of bases) { const p = path.join(b, r); if (fs.existsSync(p)) return p; }
+  // αλλιώς ό,τι έχουν δηλώσει στα Windows (App Paths)
+  for (const exe of ['msedge.exe', 'chrome.exe', 'brave.exe']) for (const h of ['HKLM', 'HKCU']) {
+    try {
+      const r = require('child_process').spawnSync('reg', ['query', h + '\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\' + exe, '/ve'], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
+      const m = /REG_(?:EXPAND_)?SZ\s+(.+)/.exec(r.stdout || '');
+      if (m) { const p = m[1].trim().replace(/^"|"$/g, '').replace(/%([^%]+)%/g, (x, v) => process.env[v] || x); if (fs.existsSync(p)) return p; }
+    } catch (e) { }
+  }
   return null;
 }
 function openWindow(url) {
