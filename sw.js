@@ -1,7 +1,7 @@
 // Κρατάει στο κινητό τα αρχεία της εφαρμογής και τα εργαλεία PDF (cdnjs),
 // ώστε να ανοίγει και χωρίς ίντερνετ. Πρώτα από τη μνήμη, και ανανεώνει στο παρασκήνιο.
 // Λειτουργεί μόνο σε https (π.χ. GitHub Pages), όχι μέσα στο claude.ai.
-const CACHE = 'lmx3-kinito-v1';
+const CACHE = 'lmx3-kinito-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(

@@ -47,6 +47,7 @@ function newDoc() {
   for (const k in B64) { d.addFileToVFS('lmx' + k + '.ttf', B64[k]); d.addFont('lmx' + k + '.ttf', 'LMX' + k, 'normal'); }
   return d;
 }
+let GID = 0;   // ομάδα κειμένου (μία γραμμή κελιού ή παραγράφου) για τη χειροκίνητη διόρθωση
 function fkey(b, i) { return b && i ? 'BI' : b ? 'B' : i ? 'I' : 'R'; }
 function tw(s, f, sz) { if (!s) return 0; mdoc.setFont('LMX' + f, 'normal'); return mdoc.getStringUnitWidth(s) * sz; }
 
@@ -99,7 +100,7 @@ function cellText(ops, sh, row, cell, x0, y0, s) {
     lines.forEach((ln, i) => {
       const lw = tw(ln, f, sz) * hs;
       const xx = al === 'C' ? x1 + (x2 - x1 - lw) / 2 : x1 + pad;
-      ops.push({ t: 'T', s: ln, x: x0 + xx * s, y: y0 + (top + i * lh + sz * 0.93) * s, f, sz: sz * s, hs });
+      ops.push({ t: 'T', s: ln, x: x0 + xx * s, y: y0 + (top + i * lh + sz * 0.93) * s, f, sz: sz * s, hs, g: ++GID, al: al === 'C' ? 'C' : 'L', a: x0 + (x1 + pad) * s, b: x0 + (x2 - pad) * s });
     });
     return;
   }
@@ -119,7 +120,7 @@ function cellText(ops, sh, row, cell, x0, y0, s) {
   }
   let x = al === 'C' ? x1 + (x2 - x1 - w) / 2 : al === 'R' ? x2 - pad - w : x1 + pad;
   const base = row.h / 2 + sz * 0.355;
-  ops.push({ t: 'T', s: t, x: x0 + x * s, y: y0 + base * s, f, sz: sz * s, hs });
+  ops.push({ t: 'T', s: t, x: x0 + x * s, y: y0 + base * s, f, sz: sz * s, hs, g: ++GID, al, a: x0 + (x1 + pad) * s, b: x0 + (al === 'L' ? x1 + pad + avail : x2 - pad) * s });
 }
 
 // Σελίδες από ένα φύλλο: όπως το PageSetup (Α4, κεντραρισμένο οριζόντια)
@@ -480,9 +481,9 @@ function lexeis(p) {
   if (word) out.push(word);
   return out;
 }
-function drawSegs(ops, segs, x, base, s, u) {
+function drawSegs(ops, segs, x, base, s, m) {
   for (const g of segs) {
-    ops.push({ t: 'T', s: g.s, x: x, y: base - (g.sup ? g.sz * 0.62 * s : 0), f: g.f, sz: g.sz * s, hs: 1 });
+    ops.push(Object.assign({ t: 'T', s: g.s, x: x, y: base - (g.sup ? g.sz * 0.62 * s : 0), f: g.f, sz: g.sz * s, hs: 1 }, m, g.sup ? { sup: 1 } : null));
     x += g.w * s;
   }
   return x;
@@ -513,12 +514,13 @@ function noteOps(ops, lines, x0, y0, s) {
         if (cur.length) rows.push(cur);
         const lh = p.Sz * 1.15;
         rows.forEach((row, i) => {
+          const m = { g: ++GID, al: 'L', a: x0 + (xa + pad) * s, b: x0 + (xb - pad) * s };
           const words = row.filter(t => !t.sp), gaps = row.filter(t => t.sp);
           const natural = row.reduce((a, t) => a + t.w, 0);
           const extra = i < rows.length - 1 && gaps.length ? (avail - natural) / gaps.length : 0;
           let x = x0 + (xa + pad) * s;
           const base = y0 + (y + 1.5 + p.Sz * 0.93 + i * lh) * s;
-          for (const t of row) { if (t.sp) { x += (t.w + extra) * s; continue; } x = drawSegs(ops, t.segs, x, base, s); }
+          for (const t of row) { if (t.sp) { x += (t.w + extra) * s; continue; } x = drawSegs(ops, t.segs, x, base, s, m); }
           void words;
         });
         const need = rows.length * lh + 3;
@@ -530,7 +532,8 @@ function noteOps(ops, lines, x0, y0, s) {
       if (p.Al === 'C') x = xa + (xb - xa - total) / 2; else if (p.Al === 'R') x = xb - pad - total; else x = xa + pad;
       const base = y0 + (y + ln.H / 2 + p.Sz * 0.36) * s;
       let xx = x0 + x * s;
-      for (const t of toks) { if (t.sp) { xx += t.w * s; continue; } xx = drawSegs(ops, t.segs, xx, base, s); }
+      const m = { g: ++GID, al: p.Al === 'C' || p.Al === 'R' ? p.Al : 'L', a: x0 + (xa + pad) * s, b: x0 + (xb - pad) * s };
+      for (const t of toks) { if (t.sp) { xx += t.w * s; continue; } xx = drawSegs(ops, t.segs, xx, base, s, m); }
       if (p.U) ops.push({ t: 'L', x1: x0 + x * s, y1: base + p.Sz * 0.12 * s, x2: x0 + (x + total) * s, y2: base + p.Sz * 0.12 * s, w: Math.max(0.5, p.Sz * 0.06 * s), c: '#000' });
     }
     y += ln.H;
@@ -608,5 +611,8 @@ function toCanvas(cv, pg, cssW) {
   c.setLineDash([]);
 }
 
-root.LMXR = { init, programPage, oplismosPages, simeiomataPages, toPdf, toCanvas, PW, PH };
+// πλάτος κειμένου σε pt (για τη χειροκίνητη διόρθωση πάνω στη σελίδα)
+function textWidth(s, f, sz, hs) { return tw(s, f, sz) * (hs || 1); }
+function newGroup() { return ++GID; }
+root.LMXR = { init, programPage, oplismosPages, simeiomataPages, toPdf, toCanvas, textWidth, newGroup, PW, PH };
 })(window);

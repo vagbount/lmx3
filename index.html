@@ -76,6 +76,20 @@ details.card summary{font-weight:700;cursor:pointer;min-height:28px}
 .dl .ok{color:var(--acc);font-weight:700}.dl .no{color:var(--bad);font-weight:700}
 .btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 [hidden]{display:none!important}
+.edbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--tint);font-size:14px}
+.edbar b{flex:1 1 12em}
+#pvEdit[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.pages.edit canvas{cursor:crosshair;touch-action:manipulation}
+dialog#ed{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:14px;width:min(560px,calc(100vw - 20px));max-height:calc(100vh - 20px)}
+dialog#ed::backdrop{background:rgba(0,0,0,.45)}
+#ed h2{font-size:17px;margin:0 0 4px}
+#ed label{font-size:13px;color:var(--mut);display:block;margin-top:10px}
+#ed .old{font-size:14px;color:var(--mut);overflow-wrap:anywhere;margin:0}
+#ed .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#ed .chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px;color:var(--ink)}
+#ed .chk input{width:22px;min-height:22px;height:22px;flex:none}
+#ed .btnrow button{flex:1 1 auto}
+#edDel{color:var(--bad)}
 #xlDet{margin-top:10px}#xlDet>summary{cursor:pointer;min-height:32px;padding-top:6px;font-weight:600}
 #keyForm input{width:auto}
 body.nodata #days,body.nodata #day,body.nodata #pv,body.nodata #chgBox,body.nodata .bar,body.nodata #minaBox{display:none}
@@ -111,8 +125,9 @@ body.nodata #days,body.nodata #day,body.nodata #pv,body.nodata #chgBox,body.noda
   <nav class="days" id="days" aria-label="Ημέρες"></nav>
   <div id="day"></div>
   <section id="pv" class="card" aria-live="polite">
-    <div class="pvhead"><b id="pvName"></b><span class="btnrow" style="margin:0"><button id="pvShare" hidden>Κοινοποίηση</button><button class="pri" id="pvSave">Αποθήκευση PDF</button></span></div>
+    <div class="pvhead"><b id="pvName"></b><span class="btnrow" style="margin:0"><button id="pvEdit" aria-pressed="false">✎ Διόρθωση</button><button id="pvShare" hidden>Κοινοποίηση</button><button class="pri" id="pvSave">Αποθήκευση PDF</button></span></div>
     <div class="st" id="pvSt"></div>
+    <div class="edbar" id="edBar" hidden><b>Πάτα πάνω σε ό,τι γράφει η σελίδα για να το αλλάξεις, ή σε κενό σημείο για να γράψεις κάτι καινούργιο.</b><button id="edUndo" disabled>↶ Αναίρεση</button><button id="edDone">Τέλος</button></div>
     <div class="pages" id="pages"></div>
   </section>
   <details class="card" id="chgBox"><summary>Αλλαγές από το κινητό <span id="chgN"></span></summary><ul class="list chg" id="chg"></ul>
@@ -120,6 +135,23 @@ body.nodata #days,body.nodata #day,body.nodata #pv,body.nodata #chgBox,body.noda
     <div class="st" id="chgSt"></div>
     <p class="note">Στο ΛΜΧ3 του laptop δεν περνάνε μόνες τους. Αποθήκευσέ τες σε αρχείο και δώσ' το στον Claude να τις περάσει.</p></details>
 </div>
+<dialog id="ed">
+  <form method="dialog" id="edForm" autocomplete="off">
+    <h2 id="edTitle">Αλλαγή κειμένου</h2>
+    <p class="old" id="edOld"></p>
+    <label for="edList">Διάλεξε από λίστα</label>
+    <select id="edList"></select>
+    <label for="edText">Ή γράψε το κείμενο</label>
+    <input id="edText" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div class="two">
+      <div><label for="edAl">Στοίχιση</label><select id="edAl"><option value="">Όπως ήταν</option><option value="L">Αριστερά</option><option value="C">Κέντρο</option><option value="R">Δεξιά</option></select></div>
+      <div><label for="edSz">Μέγεθος</label><select id="edSz"></select></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="edB"> Έντονα</label>
+    <label class="chk" id="edAllL"><input type="checkbox" id="edAll" checked> <span id="edAllT"></span></label>
+    <div class="btnrow"><button value="ok" class="pri" id="edOk">Εφαρμογή</button><button value="del" id="edDel">Σβήσιμο</button><button value="cancel" formnovalidate>Άκυρο</button></div>
+  </form>
+</dialog>
 <div class="bar">
   <div class="in">
     <label for="pa">Από</label><select id="pa"></select>
@@ -486,6 +518,9 @@ document.addEventListener('click', e => {
   }
   if (t.dataset.pdf) { makePdf(t.dataset.pdf); return; }
   if (t.id === 'pvSave') { savePdf(); return; }
+  if (t.id === 'pvEdit') { if (!S.pv) return; setEditMode(!ED.on); drawPages(); if (ED.on) $('edBar').scrollIntoView({ block: 'nearest' }); return; }
+  if (t.id === 'edDone') { setEditMode(false); drawPages(); return; }
+  if (t.id === 'edUndo') { if (ED.undo.length) { const snap = ED.undo.pop(); S.pv.pages.forEach((p, i) => { p.ops = snap[i]; }); ED.sel = null; $('edUndo').disabled = !ED.undo.length; drawPages(); pvCount(); } return; }
   if (t.id === 'pvShare') { sharePdf(); return; }
   if (t.id === 'pickX') { $('fXls').click(); return; }
   if (t.id === 'clearX') { clearExcel(); return; }
@@ -521,6 +556,7 @@ function downloads() {
   return dlP;   // undefined: εκτός claude.ai (δοκιμή στον υπολογιστή) · null: δεν επιτρέπεται εδώ
 }
 async function makePdf(kind) {
+  if (S.pv && ED.undo.length && !confirm('Οι διορθώσεις που έκανες πάνω στο τωρινό PDF θα χαθούν. Να συνεχίσω;')) return;
   const st = $('barSt'); st.className = 'st'; st.textContent = 'Ετοιμάζω…';
   document.querySelectorAll('[data-pdf]').forEach(b => b.disabled = true);
   try {
@@ -532,17 +568,10 @@ async function makePdf(kind) {
     else if (kind === 'sim') { pages = R.simeiomataPages(r.sim, r.ctx); name = r.onomaSim; }
     else { pages = days.flatMap(d => R.oplismosPages(S.eng, S.y, S.m, d)); name = 'ΟΠΛΙΣΜΟΣ ' + L.formatImeres(days) + ' ' + L.MHNES_GEN[S.m - 1] + ' ' + S.y; }
     if (!pages.length) { st.textContent = kind === 'sim' ? 'Δεν βγαίνει κανένα αδειόχαρτο ή υπηρεσιακό για αυτές τις μέρες.' : 'Τίποτα για εκτύπωση.'; $('pv').classList.remove('on'); return; }
-    S.pv = { pages, name: name + '.pdf' };
+    S.pv = { pages, name: name + '.pdf' }; ED.undo = []; ED.sel = null; setEditMode(false);
     $('pvShare').hidden = !canShareFiles();
-    $('pvName').textContent = S.pv.name; $('pvSt').textContent = pages.length + (pages.length === 1 ? ' σελίδα' : ' σελίδες');
-    const box = $('pages'); box.innerHTML = '';
-    const cw = Math.min(box.clientWidth || 600, 640);
-    pages.forEach((pg, i) => {
-      const f = document.createElement('figure'), cv = document.createElement('canvas'), cap = document.createElement('figcaption');
-      cap.textContent = 'Σελίδα ' + (i + 1) + (pg.zoom ? ' · κλίμακα ' + pg.zoom + '%' : '') + (pg.anaSelida ? ' · ' + pg.anaSelida + ' ανά σελίδα' : '');
-      f.appendChild(cv); f.appendChild(cap); box.appendChild(f);
-      R.toCanvas(cv, pg, cw);
-    });
+    $('pvName').textContent = S.pv.name; pvCount();
+    drawPages();
     $('pv').classList.add('on');
     $('pv').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     const w = [];
@@ -553,6 +582,162 @@ async function makePdf(kind) {
     st.className = 'st bad'; st.textContent = 'Σφάλμα: ' + (e && e.message || e);
   } finally { document.querySelectorAll('[data-pdf]').forEach(b => b.disabled = false); }
 }
+// ------------------------------------------------------------ χειροκίνητη διόρθωση πάνω στη σελίδα
+// Κάθε γραμμή κειμένου της σελίδας είναι μια «ομάδα» (g). Πατάς πάνω της, αλλάζεις το κείμενο
+// και ξαναζωγραφίζεται εκεί που ήταν. Ισχύει μόνο για το PDF που βλέπεις τώρα.
+const ED = { on: false, undo: [], sel: null, hit: null, cw: 0 };
+function pvCount() {
+  const n = S.pv.pages.length;
+  $('pvSt').className = 'st';
+  $('pvSt').textContent = n + (n === 1 ? ' σελίδα' : ' σελίδες') + (ED.undo.length ? ' · ' + ED.undo.length + (ED.undo.length === 1 ? ' διόρθωση' : ' διορθώσεις') + ' με το χέρι' : '');
+}
+function drawPages() {
+  const box = $('pages'); box.innerHTML = '';
+  ED.cw = Math.min(box.clientWidth || 600, 640);
+  S.pv.pages.forEach((pg, i) => {
+    const f = document.createElement('figure'), cv = document.createElement('canvas'), cap = document.createElement('figcaption');
+    cv.dataset.pg = i;
+    cap.textContent = 'Σελίδα ' + (i + 1) + (pg.zoom ? ' · κλίμακα ' + pg.zoom + '%' : '') + (pg.anaSelida ? ' · ' + pg.anaSelida + ' ανά σελίδα' : '');
+    f.appendChild(cv); f.appendChild(cap); box.appendChild(f);
+    drawOne(cv, pg);
+  });
+}
+function drawOne(cv, pg) {
+  R.toCanvas(cv, pg, ED.cw);
+  if (!ED.on) return;
+  const c = cv.getContext('2d'), k = cv.width / R.PW;
+  for (const [g, ops] of groupsOf(pg)) {
+    const bb = bbox(ops), sel = ED.sel && ED.sel.pg === pg && ED.sel.g === g;
+    c.fillStyle = sel ? 'rgba(255,196,0,.45)' : 'rgba(60,110,200,.14)';
+    c.fillRect((bb.x1 - 1) * k, (bb.y1 - 1) * k, (bb.x2 - bb.x1 + 2) * k, (bb.y2 - bb.y1 + 2) * k);
+  }
+}
+function opW(o) { return R.textWidth(o.s, o.f, o.sz, o.hs); }
+function groupsOf(pg) {
+  const m = new Map();
+  for (const o of pg.ops) if (o.t === 'T') { const g = o.g || ('x' + pg.ops.indexOf(o)); if (!m.has(g)) m.set(g, []); m.get(g).push(o); }
+  return m;
+}
+function bbox(ops) {
+  let x1 = 1e9, x2 = -1e9, y1 = 1e9, y2 = -1e9;
+  for (const o of ops) { x1 = Math.min(x1, o.x); x2 = Math.max(x2, o.x + opW(o)); y1 = Math.min(y1, o.y - o.sz * 0.78); y2 = Math.max(y2, o.y + o.sz * 0.22); }
+  return { x1, x2, y1, y2 };
+}
+function groupText(ops) {
+  const a = [...ops].sort((p, q) => p.x - q.x); let t = '', end = null;
+  for (const o of a) { if (end != null && o.x - end > o.sz * 0.15) t += ' '; t += o.s; end = o.x + opW(o); }
+  return t.trim();
+}
+function sameKey(t) { return L.up(String(t).replace(/\s+/g, ' ').trim()); }
+function setEditMode(on) {
+  ED.on = on; ED.sel = null;
+  $('pvEdit').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('edBar').hidden = !on; $('pages').classList.toggle('edit', on);
+  $('edUndo').disabled = !ED.undo.length;
+}
+function editListOpts() {
+  const eng = S.eng; let h = '<option value="">—</option>';
+  const st = [], seenS = new Set(), vath = new Set();
+  for (const s of eng.stelexi) { const k = L.up(s.Onoma); if (s.Vathmos) vath.add(String(s.Vathmos).trim()); if (seenS.has(k)) continue; seenS.add(k); st.push(s); }
+  h += '<optgroup label="Στελέχη (όνομα)">' + st.map(s => '<option value="' + esc(s.Onoma) + '">' + esc((s.Vathmos ? s.Vathmos + ' · ' : '') + s.Onoma) + '</option>').join('') + '</optgroup>';
+  if (vath.size) h += '<optgroup label="Βαθμοί">' + [...vath].map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('') + '</optgroup>';
+  let so = []; try { so = eng.oplMina(S.y, S.m).map(r => r.on).filter(Boolean); } catch (e) { }
+  if (so.length) h += '<optgroup label="Οπλίτες">' + so.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</optgroup>';
+  return h;
+}
+function openEditor(pgI, g, pt) {
+  const pg = S.pv.pages[pgI];
+  let ops = null, old = '';
+  if (g != null) { ops = groupsOf(pg).get(g); old = groupText(ops); }
+  ED.hit = { pgI, g, pt, old };
+  ED.sel = g != null ? { pg, g } : null; drawOne(document.querySelector('canvas[data-pg="' + pgI + '"]'), pg);
+  const f0 = ops ? (ops.find(o => !o.sup) || ops[0]) : null;
+  $('edTitle').textContent = ops ? 'Αλλαγή κειμένου' : 'Νέο κείμενο';
+  $('edOld').textContent = ops ? 'Τώρα γράφει: «' + old + '»' : 'Θα μπει εκεί που πάτησες.';
+  $('edText').value = old;
+  $('edList').innerHTML = editListOpts();
+  $('edAl').value = '';
+  $('edAl').options[0].hidden = !ops;
+  if (!ops) $('edAl').value = 'L';
+  const cur = f0 ? Math.round(f0.sz * 2) / 2 : 11;
+  const sizes = new Set([7, 8, 9, 10, 11, 12, 13, 14, 16, 18, cur]);
+  $('edSz').innerHTML = [...sizes].sort((a, b) => a - b).map(v => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + String(v).replace('.', ',') + (v === cur && ops ? ' (όπως ήταν)' : '') + '</option>').join('');
+  $('edB').checked = f0 ? f0.f.includes('B') : false;
+  let n = 0;
+  if (ops) for (const p of S.pv.pages) for (const [, o] of groupsOf(p)) if (sameKey(groupText(o)) === sameKey(old)) n++;
+  $('edAllL').hidden = !ops || n < 2;
+  $('edAllT').textContent = 'Άλλαξέ το παντού στο PDF (' + n + ' φορές)';
+  $('edAll').checked = true;
+  $('edDel').hidden = !ops;
+  $('ed').showModal();
+  setTimeout(() => { $('edText').focus(); $('edText').select(); }, 50);
+}
+function replaceGroup(pg, ops, text, opt) {
+  const f0 = ops.find(o => !o.sup) || ops[0];
+  const keep = pg.ops.filter(o => !ops.includes(o));
+  if (text) {
+    let f = f0.f.replace('B', ''); if (opt.bold) f = 'B' + f; if (!f) f = 'R';
+    let sz = opt.sz || f0.sz; const hs = f0.hs || 1;
+    const bb = bbox(ops);
+    const a = f0.a != null ? f0.a : bb.x1, b = f0.b != null ? f0.b : bb.x2;
+    const al = opt.al || f0.al || 'L', avail = Math.max(b - a, 1);
+    let w = R.textWidth(text, f, sz, hs);
+    if (w > avail && avail > 20) { const k = Math.max(avail / w, 0.7); sz *= k; w *= k; }
+    const x = al === 'C' ? a + (avail - w) / 2 : al === 'R' ? b - w : a;
+    const y = Math.max(...ops.filter(o => !o.sup).map(o => o.y).concat([f0.y]));
+    const at = pg.ops.indexOf(f0);
+    const no = { t: 'T', s: text, x, y, f, sz, hs, g: f0.g, al: f0.al, a, b };
+    keep.splice(Math.min(at, keep.length), 0, no);
+  }
+  pg.ops = keep;
+}
+function applyEdit(how) {
+  const h = ED.hit; if (!h) return;
+  const text = how === 'del' ? '' : $('edText').value.replace(/\s+/g, ' ').trim();
+  const opt = { al: $('edAl').value, sz: +$('edSz').value, bold: $('edB').checked };
+  const snap = S.pv.pages.map(p => p.ops.slice());
+  let n = 0;
+  if (h.g == null) {
+    if (!text) return;
+    const pg = S.pv.pages[h.pgI], f = opt.bold ? 'B' : 'R', sz = opt.sz || 11;
+    const w = R.textWidth(text, f, sz, 1);
+    const x = opt.al === 'C' ? h.pt.x - w / 2 : opt.al === 'R' ? h.pt.x - w : h.pt.x;
+    pg.ops.push({ t: 'T', s: text, x, y: h.pt.y + sz * 0.35, f, sz, hs: 1, g: R.newGroup(), al: opt.al || 'L', a: x, b: x + w });
+    n = 1;
+  } else {
+    const all = !$('edAllL').hidden && $('edAll').checked, key = sameKey(h.old);
+    S.pv.pages.forEach((pg, i) => {
+      for (const [g, ops] of groupsOf(pg)) {
+        if (i === h.pgI && g === h.g || all && sameKey(groupText(ops)) === key) { replaceGroup(pg, ops, text, opt); n++; }
+      }
+    });
+  }
+  ED.undo.push(snap); ED.sel = null;
+  $('edUndo').disabled = false;
+  drawPages(); pvCount();
+}
+$('pages').addEventListener('click', e => {
+  if (!ED.on || !S.pv) return;
+  const cv = e.target.closest('canvas'); if (!cv) return;
+  const r = cv.getBoundingClientRect(), k = R.PW / r.width;
+  const pt = { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k };
+  const pgI = +cv.dataset.pg, pg = S.pv.pages[pgI];
+  let best = null, bestA = 1e12;
+  for (const [g, ops] of groupsOf(pg)) {
+    const bb = bbox(ops), tol = 3;
+    if (pt.x >= bb.x1 - tol && pt.x <= bb.x2 + tol && pt.y >= bb.y1 - tol && pt.y <= bb.y2 + tol) {
+      const a = (bb.x2 - bb.x1) * (bb.y2 - bb.y1); if (a < bestA) { bestA = a; best = g; }
+    }
+  }
+  openEditor(pgI, best, pt);
+});
+$('edList').addEventListener('change', e => { if (e.target.value) { $('edText').value = e.target.value; e.target.value = ''; $('edText').focus(); } });
+$('ed').addEventListener('close', () => {
+  const v = $('ed').returnValue; $('ed').returnValue = '';
+  if (v === 'ok' || v === 'del') applyEdit(v);
+  else if (ED.sel) { ED.sel = null; drawPages(); }
+});
+
 // Αποθήκευση αρχείου: στο claude.ai με το downloads, αλλού με κανονική λήψη του browser.
 async function saveFile(blob, name, st) {
   st.className = 'st';
