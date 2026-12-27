@@ -119,7 +119,7 @@ table.g .fx{position:sticky;z-index:2;text-align:left}
 table.g thead .fx{z-index:4}
 table.g td.fx{background:var(--card)}
 table.g td.c{min-width:44px;max-width:120px;overflow:hidden;text-overflow:ellipsis;cursor:cell}
-table.g td.c.wide{min-width:118px;text-align:left}
+table.g td.c.wide{min-width:182px;text-align:left}
 table.g td.we{background:var(--we)}
 table.g td.sum{background:var(--tint);font-weight:600;color:var(--mut);min-width:34px}
 table.g td.ro{color:var(--mut)}

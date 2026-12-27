@@ -338,7 +338,7 @@ A.register('ryth', {
       h += '</div></div>';
     }
     const others = Object.keys(D.ryth).filter(k => !known.has(k) && !isTitle(k));
-    h += '<div class="card"><h2>Άλλες ρυθμίσεις <span>όπως ήρθαν από τον ΛΜΧ3</span></h2><div class="form">' + (others.map(k => '<label class="f">' + esc(k) + '<input data-ryth="' + esc(k) + '" value="' + esc(txt(D.ryth[k])) + '"></label>').join('') || '<p class="note">Καμία.</p>') +
+    h += '<div class="card"><h2>Άλλες ρυθμίσεις <span>πρόσθετες</span></h2><div class="form">' + (others.map(k => '<label class="f">' + esc(k) + '<input data-ryth="' + esc(k) + '" value="' + esc(txt(D.ryth[k])) + '"></label>').join('') || '<p class="note">Καμία.</p>') +
       '</div><div class="btnrow" style="margin-top:10px"><input id="rNewK" placeholder="ΝΕΑ ΡΥΘΜΙΣΗ" style="width:16em"><button id="rNew">Πρόσθεσε</button></div></div>';
     h += '</div><div>';
     const dk = A.eng().dioikitisXrewn(), mon = A.eng().dioikitisMonimos();
@@ -372,7 +372,7 @@ A.importUI = function (card) {
   A.api('GET', '/api/import/scan').then(s => {
     const found = Object.values(s.files).filter(Boolean).length;
     let h = '<p class="note" style="margin-top:0">Φάκελος: <span class="mono">' + esc(s.dir) + '</span>' + (s.exists ? '' : ' <span class="no">δεν βρέθηκε</span>') + '</p><ul class="files">';
-    for (const k of Object.keys(PART_ON)) { const f = s.files[k]; h += '<li><span class="' + (f ? 'ok' : 'no') + '">' + (f ? '✓' : '✕') + '</span><span class="nm">' + esc(PART_ON[k]) + (f ? ' <span class="note">· ' + esc(f.name) + ' · ' + A.fmtT(f.t) + '</span>' : '') + '</span>' + (A.D && f ? '<label class="chk"><input type="checkbox" data-ipart="' + k + '" checked> φέρε</label>' : '') + '</li>'; }
+    for (const k of Object.keys(PART_ON)) { const f = s.files[k]; h += '<li><span class="' + (f ? 'ok' : 'no') + '">' + (f ? '✓' : '✕') + '</span><span class="nm">' + esc(PART_ON[k]) + (f ? ' <span class="note">· ' + esc(f.name) + ' · ' + A.fmtT(f.t) + '</span>' : '') + '</span>' + (A.D && f ? '<label class="chk"><input type="checkbox" data-ipart="' + k + '"> φέρε</label>' : '') + '</li>'; }
     h += '</ul><div class="btnrow" style="margin-top:10px">' + (found ? '<button class="pri" id="impGo">' + (A.D ? 'Εισαγωγή όσων διάλεξες' : 'Εισαγωγή από τον ΛΜΧ3') + '</button>' : '') +
       '<button id="impPick">Διάλεξε αρχεία Excel…</button><input type="file" id="impFiles" accept=".xlsx,.xlsm" multiple hidden></div><div class="st" id="impSt"></div>' +
       (A.D ? '<p class="note">Τα στοιχεία που διαλέγεις αντικαθιστούν τα τωρινά του ΛΜΧ4. Πριν γίνει, κρατιέται αντίγραφο ασφαλείας, και η «Αναίρεση» τα γυρίζει πίσω.</p>' : '') +
@@ -427,7 +427,6 @@ A.register('sys', {
   render(v) {
     const k = A.kinito || {}, P = A.paths, S = A.settings;
     let h = '<div class="cols2"><div>';
-    h += '<div class="card" id="impCard"><h2>Εισαγωγή από τον ΛΜΧ3 <span>μόνο διαβάζει τα Excel</span></h2></div>';
     h += '<div class="card"><h2>Αλλαγές από το κινητό</h2><p class="note" style="margin-top:0">Στο κινητό: «Αλλαγές από το κινητό» › «Αποθήκευση αλλαγών σε αρχείο». Διάλεξε εδώ το αρχείο (ΑΛΛΑΓΕΣ ΚΙΝΗΤΟΥ ….json) για να περάσουν στον ΛΜΧ4.</p><div class="btnrow"><button id="chgPick">Διάλεξε αρχείο αλλαγών…</button><input type="file" id="chgFile" accept=".json" hidden></div><div class="st" id="chgSt"></div></div>';
     h += '<div class="card"><h2>Κινητό <span>' + (k.ok ? 'https://vagbount.github.io/lmx3/' : '') + '</span></h2>';
     if (!k.ok) h += '<p class="note" style="margin-top:0">Δεν βρέθηκε ο φάκελος «ΛΜΧ3 ΚΙΝΗΤΟ» (με το ΚΩΔΙΚΟΣ.txt και τον UNIVERSAL) στο <span class="mono">' + esc(k.dir || P.kinito) + '</span>. Χωρίς αυτόν το κινητό δεν ενημερώνεται από εδώ (π.χ. σε φλασάκι).</p>';
@@ -435,10 +434,11 @@ A.register('sys', {
       h += '<p style="margin-top:0">' + (k.last ? (k.last.ok ? '<span class="ok">✓</span> ' : '<span class="no">!</span> ') + esc(k.last.msg) + ' <span class="note">(' + A.fmtT(k.last.t) + ')</span>' : 'Δεν έχει σταλεί ακόμα από τον ΛΜΧ4.') + (k.pending ? '<br><span class="note">Αλλαγές σε αναμονή: φεύγουν σε λίγο.</span>' : '') + '</p>';
       h += '<label class="chk"><input type="checkbox" id="autoK"' + (S.autoKinito ? ' checked' : '') + '> Στέλνε μόνο του 1,5 λεπτό μετά από κάθε αλλαγή (όταν υπάρχει ίντερνετ)</label>';
       h += '<div class="btnrow" style="margin-top:10px"><button class="pri" id="kNow">Στείλε τώρα</button></div><div class="st" id="kSt"></div>';
-      h += '<p class="note">Τα στοιχεία φεύγουν κλειδωμένα με τον κωδικό του ΚΩΔΙΚΟΣ.txt, όπως πριν. Τα κινητά δεν χρειάζεται να αλλάξουν τίποτα.<br><b>Σημαντικό:</b> από τη στιγμή που δουλεύεις στον ΛΜΧ4, απενεργοποίησε την παλιά εργασία των Windows «ΛΜΧ3 κινητό - αποστολή στοιχείων», για να μη στείλει ποτέ παλιότερα στοιχεία από τα Excel του ΛΜΧ3.</p>';
+      h += '<p class="note">Τα στοιχεία φεύγουν κλειδωμένα με τον κωδικό του ΚΩΔΙΚΟΣ.txt, όπως πριν. Τα κινητά δεν χρειάζεται να αλλάξουν τίποτα.<br>Η παλιά εργασία των Windows «ΛΜΧ3 κινητό - αποστολή στοιχείων» (που έστελνε από τα Excel) δεν χρειάζεται πια και πρέπει να μένει απενεργοποιημένη.</p>';
       if (k.log && k.log.length) h += '<details><summary class="note" style="cursor:pointer">Ιστορικό</summary><ul class="note" style="padding-left:18px">' + k.log.map(x => '<li>' + A.fmtT(x.t) + ' · ' + esc(x.msg) + '</li>').join('') + '</ul></details>';
     }
     h += '</div>';
+    h += '<details class="card" id="impDet"><summary><b>Εισαγωγή από τα παλιά Excel του ΛΜΧ3</b> <span class="note">(δεν χρειάζεται πια· μόνο αν το θες ποτέ)</span></summary><div id="impCard" style="margin-top:10px"><p class="warn" style="padding:6px 8px;border-radius:6px;margin-top:0">Ο ΛΜΧ4 δουλεύει μόνος του. Η εισαγωγή <b>αντικαθιστά</b> ό,τι διαλέξεις με τα στοιχεία των Excel (που μπορεί να είναι παλιότερα).</p></div></details>';
     h += '</div><div>';
     h += '<div class="card"><h2>Αντίγραφα ασφαλείας <span><button class="ghost" id="bkOpen">Άνοιγμα φακέλου</button></span></h2><p class="note" style="margin-top:0">Ένα αντίγραφο κάθε μέρα που αλλάζει κάτι, και πριν από κάθε εισαγωγή, επαναφορά ή σβήσιμο μήνα. Κράτα κι εσύ αντίγραφο του φακέλου ΔΕΔΟΜΕΝΑ (π.χ. σε φλασάκι).</p><div class="btnrow"><button id="bkNow">Πάρε αντίγραφο τώρα</button><button id="bkExp">Αποθήκευση όλων σε αρχείο…</button></div><ul class="files" id="bkList" style="margin-top:8px"><li class="note">…</li></ul></div>';
     h += '<div class="card"><h2>Φάκελοι</h2><div class="form" style="grid-template-columns:1fr">' +
@@ -450,7 +450,7 @@ A.register('sys', {
       '<li><kbd>Ctrl</kbd>+<kbd>Z</kbd> αναίρεση · <kbd>Ctrl</kbd>+<kbd>Y</kbd> επανάληψη · <kbd>Ctrl</kbd>+<kbd>P</kbd> εκτυπώσεις · <kbd>Alt</kbd>+<kbd>PgUp</kbd>/<kbd>PgDn</kbd> μήνας</li></ul></div>';
     h += '</div></div>';
     v.innerHTML = h;
-    A.importUI($('impCard'));
+    $('impDet').addEventListener('toggle', e => { if (e.target.open && !e.target.dataset.done) { e.target.dataset.done = 1; A.importUI($('impCard')); } });
     loadBackups();
   },
 });

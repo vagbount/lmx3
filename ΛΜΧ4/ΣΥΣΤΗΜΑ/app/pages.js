@@ -57,7 +57,8 @@ A.previewPages = previewPages;
 A.register('welcome', {
   title: 'Καλώς ήρθες', render(v) {
     v.innerHTML = '<div class="welcome"><h2>ΛΜΧ4</h2><p class="note" style="font-size:14px">Το πρόγραμμα υπηρεσιών και ο οπλισμός σε μία εφαρμογή, χωρίς Excel και χωρίς ίντερνετ. ' +
-      'Για να ξεκινήσεις, φέρε τα στοιχεία από τον ΛΜΧ3 (μόνο τα διαβάζει, δεν αλλάζει τίποτα εκεί).</p>' +
+      'Ξεκίνα από την αρχή, ή φέρε μία φορά τα στοιχεία από τα Excel του ΛΜΧ3 (μόνο τα διαβάζει, δεν αλλάζει τίποτα εκεί). Μετά όλα γίνονται εδώ μέσα.</p>' +
+      '<div class="card"><h2>Νέο ξεκίνημα</h2><p class="note" style="margin-top:0">Άδειος ΛΜΧ4: γράφεις δύναμη, κατάλογο υπηρεσιών και όπλα από εδώ.</p><button class="pri" id="startEmpty">Ξεκίνα χωρίς Excel</button></div>' +
       '<div class="card" id="impCard"><h2>Εισαγωγή από τον ΛΜΧ3</h2><div id="impScan" class="note">Ψάχνω τον φάκελο ΛΜΧ3…</div></div></div>';
     A.importUI($('impCard'));
   },
@@ -121,7 +122,7 @@ A.register('mera', {
     if (w.length) h += '<div class="card warn"><b>Προσοχή</b><ul>' + w.map(x => '<li>' + x + '</li>').join('') + '</ul></div>';
     h += '</div>';
     // προεπισκόπηση
-    h += '<div class="pvbox"><div class="card"><h2>Πρόγραμμα υπηρεσιών <span class="btnrow"><button data-quick="prog">PDF υπηρεσιών</button><button data-quick="sim"' + (m.sim.length ? '' : ' disabled') + '>Αδειόχαρτα (' + m.sim.length + ')</button><button data-quick="opl">Οπλισμός</button><button class="pri" data-page="edit" title="Γράψε ό,τι θες πάνω στο έντυπο">✎ Αλλαγές στο έντυπο</button></span></h2><div class="pages" id="dayPv"><p class="note">Ετοιμάζω την προεπισκόπηση…</p></div></div></div>';
+    h += '<div class="pvbox"><div class="card"><h2>Πρόγραμμα υπηρεσιών</h2><div class="btnrow" style="margin:-2px 0 10px;flex-wrap:wrap"><button data-quick="prog">PDF υπηρεσιών</button><button data-quick="sim"' + (m.sim.length ? '' : ' disabled') + '>Αδειόχαρτα (' + m.sim.length + ')</button><button data-quick="opl">Οπλισμός</button><button class="pri" data-page="edit" title="Γράψε ό,τι θες πάνω στο έντυπο">✎ Αλλαγές στο έντυπο</button></div><div class="pages" id="dayPv"><p class="note">Ετοιμάζω την προεπισκόπηση…</p></div></div></div>';
     h += '</div>';
     v.innerHTML = h;
     const on = $('days').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -183,7 +184,7 @@ A.register('so', {
     const cnt = r => { const c = { y: 0, e: 0, a: 0, k: 0 }; for (let d = 0; d < N; d++) { const t = A.kodTypos(r.d[d]); if (!r.d[d]) c.k++; else if (t === 'ΥΠΗΡΕΣΙΑ' || t === 'ΚΕΦΑΛΙΔΑ') c.y++; else if (t === 'ΕΞΟΔΟΣ') c.e++; else if (t === 'ΑΔΕΙΑ') c.a++; } return c; };
     A.Grid(v, {
       id: 'so', label: 'Σεντόνι οπλιτών', enter: 'right',
-      fixed: [{ label: 'Α/Α', w: 34 }, { label: 'ΒΑΘΜΟΣ', w: 70 }, { label: 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', w: 200 }],
+      fixed: [{ label: 'Α/Α', w: 34 }, { label: 'ΒΑΘΜΟΣ', w: 104 }, { label: 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', w: 220 }],
       rows: rows.map((r, i) => { const st = eng.OPL[L.up(r.on)]; return { fixed: [i + 1, esc(st ? st.Vathmos : ''), '<b>' + esc(r.on) + '</b>'], cls: st ? '' : 'gone', tip: st ? (st.Kinito ? 'κινητό ' + st.Kinito : '') : 'Δεν είναι πια στη δύναμη' }; }),
       cols, emptyText: 'Δεν υπάρχουν οπλίτες. Πρόσθεσε στη Δύναμη › Οπλίτες.',
       sums: [{ label: 'Υπ', title: 'Υπηρεσίες' }, { label: 'Εξ', title: 'Έξοδοι' }, { label: 'Αδ', title: 'Ημέρες άδειας' }, { label: 'Κεν', title: 'Χωρίς καταχώρηση' }],

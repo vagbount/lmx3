@@ -255,3 +255,12 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Enter' && e.target.closest('.edpop') && e.target.tagName !== 'SELECT') { e.preventDefault(); okEd(); }
 }, true);
 })();
+
+// νέο ξεκίνημα χωρίς Excel
+document.addEventListener('click', e => {
+  if (e.target.id !== 'startEmpty') return;
+  window.A.setData({ lmx4: 1, exported: new Date().toISOString(),
+    ryth: { 'ΜΟΝΑΔΑ': 'ΛΟΧΟΣ ΜΗΧΑΝΙΚΟΥ', 'ΤΙΤΛΟΣ': 'ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ' }, yp: [], opl: [], ste: [], months: {}, opla: { list: [], ryth: {} },
+    vathmoi: ['ΣΤΡΤΗΣ', 'ΔΕΚΕΑΣ', 'ΛΧΙΑΣ', 'ΕΠΧΙΑΣ', 'ΑΛΧΙΑΣ', 'ΑΝΘΣΤΗΣ', 'ΑΝΘΛΓΟΣ', 'ΥΠΛΓΟΣ', 'ΛΓΟΣ', 'ΤΧΗΣ'], wraria: [] }, 'Νέο ξεκίνημα', 'ΝΕΟ');
+  window.A.go('ste');
+});

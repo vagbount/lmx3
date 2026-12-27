@@ -347,7 +347,7 @@ function oplismosPages(eng, y, m, d) {
     r = sh.row(RH); sh.put(r, 2, 4, ao.v, C); sh.put(r, 7, 9, dO.v, C);
     if (anapl) { r = sh.row(RH); sh.put(r, 2, 4, FRASI, { al: 'C', i: 1, sz: 9 }); }
   }
-  pinakas('ΟΝΟΜΑΣΤΙΚΗ ΚΑΤΑΣΤΑΣΗ ΟΠΛΙΣΜΟΥ ' + MGEN, opla.map(x => ({ X: x, Par: x.Paratir })), 'Δεν υπάρχουν όπλα στο ΟΠΛΑ.xlsm');
+  pinakas('ΟΝΟΜΑΣΤΙΚΗ ΚΑΤΑΣΤΑΣΗ ΟΠΛΙΣΜΟΥ ' + MGEN, opla.map(x => ({ X: x, Par: x.Paratir })), 'Δεν υπάρχουν όπλα.');
   sh.row(RH);
   // σύνολα ανά τύπο
   const sCol = [[2, 4], [5, 6], [7, 7], [8, 8], [9, 9]];
