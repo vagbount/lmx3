@@ -6,9 +6,8 @@
 'use strict';
 const L = root.LMX;
 const PW = 595.28, PH = 841.89;
-const JSPDF = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
-const VFS = ['https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.min.js',
-             'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js'];
+const JSPDF = ['lib/jspdf.umd.min.js'];   // ΛΜΧ4: τοπικά, χωρίς ίντερνετ
+const VFS = ['lib/vfs_fonts.js'];
 const FONTFILES = { R: 'Roboto-Regular.ttf', B: 'Roboto-Medium.ttf', I: 'Roboto-Italic.ttf', BI: 'Roboto-MediumItalic.ttf' };
 const HS_CALIBRI = 0.88;   // η Roboto είναι πιο φαρδιά από την Calibri: στενεύει οριζόντια
 const THIN = { w: 0.6, c: '#969696' }, MED = { w: 1.5, c: '#606060' }, MEDGRAY = { w: 1.5, c: '#969696' };
@@ -47,7 +46,6 @@ function newDoc() {
   for (const k in B64) { d.addFileToVFS('lmx' + k + '.ttf', B64[k]); d.addFont('lmx' + k + '.ttf', 'LMX' + k, 'normal'); }
   return d;
 }
-let GID = 0;   // ομάδα κειμένου (μία γραμμή κελιού ή παραγράφου) για τη χειροκίνητη διόρθωση
 function fkey(b, i) { return b && i ? 'BI' : b ? 'B' : i ? 'I' : 'R'; }
 function tw(s, f, sz) { if (!s) return 0; mdoc.setFont('LMX' + f, 'normal'); return mdoc.getStringUnitWidth(s) * sz; }
 
@@ -81,12 +79,14 @@ Sheet.prototype.topEdge = function (r, c1, c2, st) { for (let c = c1; c <= c2; c
 
 // Γράφει ένα κελί: συρρίκνωση (ShrinkToFit), ξεχείλισμα σε κενά κελιά δεξιά, αλλιώς κόψιμο
 function cellText(ops, sh, row, cell, x0, y0, s) {
-  if (!cell.t) return;
   const X = sh.X, hs = sh.hs;
   const f = fkey(cell.b, cell.i);
   let sz = cell.sz || sh.base;
   const pad = 1.6;
   const x1 = X[cell.c1 - 1], x2 = X[cell.c2];
+  // ΛΜΧ4: το κουτί του κελιού, για τις χειροκίνητες αλλαγές πάνω στο έντυπο
+  const bx = { x1: x0 + x1 * s, x2: x0 + x2 * s, al: cell.al || 'L', y: y0 + (row.h / 2 + sz * 0.355) * s, f, sz: sz * s, hs, pad: pad * s, top: y0, bot: y0 + row.h * s };
+  if (!cell.t) { ops.push({ t: 'S', bx }); return; }
   let avail = x2 - x1 - 2 * pad;
   let w = tw(cell.t, f, sz) * hs;
   const al = cell.al || 'L';
@@ -100,7 +100,8 @@ function cellText(ops, sh, row, cell, x0, y0, s) {
     lines.forEach((ln, i) => {
       const lw = tw(ln, f, sz) * hs;
       const xx = al === 'C' ? x1 + (x2 - x1 - lw) / 2 : x1 + pad;
-      ops.push({ t: 'T', s: ln, x: x0 + xx * s, y: y0 + (top + i * lh + sz * 0.93) * s, f, sz: sz * s, hs, g: ++GID, al: al === 'C' ? 'C' : 'L', a: x0 + (x1 + pad) * s, b: x0 + (x2 - pad) * s });
+      const yb = y0 + (top + i * lh + sz * 0.93) * s;
+      ops.push({ t: 'T', s: ln, x: x0 + xx * s, y: yb, f, sz: sz * s, hs, bx: Object.assign({}, bx, { y: yb, top: yb - sz * 0.9 * s, bot: yb + sz * 0.25 * s }) });
     });
     return;
   }
@@ -120,7 +121,7 @@ function cellText(ops, sh, row, cell, x0, y0, s) {
   }
   let x = al === 'C' ? x1 + (x2 - x1 - w) / 2 : al === 'R' ? x2 - pad - w : x1 + pad;
   const base = row.h / 2 + sz * 0.355;
-  ops.push({ t: 'T', s: t, x: x0 + x * s, y: y0 + base * s, f, sz: sz * s, hs, g: ++GID, al, a: x0 + (x1 + pad) * s, b: x0 + (al === 'L' ? x1 + pad + avail : x2 - pad) * s });
+  ops.push({ t: 'T', s: t, x: x0 + x * s, y: y0 + base * s, f, sz: sz * s, hs, bx });
 }
 
 // Σελίδες από ένα φύλλο: όπως το PageSetup (Α4, κεντραρισμένο οριζόντια)
@@ -272,7 +273,18 @@ function programPage(m) {
 // ========================================================= ΟΠΛΙΣΜΟΣ
 const OPL_KAT = ['ΠΑΡΟΝ', 'ΥΠΗΡΕΣΙΑ', 'ΑΟΤ'];
 function readOpla(eng) {
-  const sheets = (eng.data.opla && eng.data.opla.sheets) || {};
+  // ΛΜΧ4: τα όπλα ως λίστα (opla.list) και οι ρυθμίσεις τους (opla.ryth)
+  const ol = eng.data.opla;
+  if (ol && Array.isArray(ol.list)) {
+    const opla = ol.list.filter(x => L.txt(x.Onoma)).map(x => ({
+      Vathmos: L.txt(x.Vathmos), Onoma: L.txt(x.Onoma), Typos: L.txt(x.Typos), Arithmos: L.txt(x.Arithmos),
+      Oplovast: L.txt(x.Oplovast) || 'ΧΩΡΙΣ ΟΠΛΟΒΑΣΤΟ', Thesi: L.txt(x.Thesi), Paratir: L.txt(x.Paratir),
+      Katastasi: OPL_KAT.includes(x.Katastasi) ? x.Katastasi : OPL_KAT[0] }));
+    const ry = {}; for (const k in (ol.ryth || {})) ry[L.up(k)] = ol.ryth[k];
+    const R = (k, d) => { const v = ry[k]; return v != null && String(v).trim() ? String(v).trim() : d; };
+    return { opla, R };
+  }
+  const sheets = (ol && ol.sheets) || {};
   const ws = sheets['ΟΠΛΑ'], wr = sheets['ΡΥΘΜΙΣΕΙΣ'];
   const g = (r, c) => L.txt(((ws && ws[r]) || {})[c]);
   const opla = [];
@@ -335,7 +347,7 @@ function oplismosPages(eng, y, m, d) {
     r = sh.row(RH); sh.put(r, 2, 4, ao.v, C); sh.put(r, 7, 9, dO.v, C);
     if (anapl) { r = sh.row(RH); sh.put(r, 2, 4, FRASI, { al: 'C', i: 1, sz: 9 }); }
   }
-  pinakas('ΟΝΟΜΑΣΤΙΚΗ ΚΑΤΑΣΤΑΣΗ ΟΠΛΙΣΜΟΥ ' + MGEN, opla.map(x => ({ X: x, Par: x.Paratir })), 'Δεν υπάρχουν όπλα στο ΟΠΛΑ.xlsm');
+  pinakas('ΟΝΟΜΑΣΤΙΚΗ ΚΑΤΑΣΤΑΣΗ ΟΠΛΙΣΜΟΥ ' + MGEN, opla.map(x => ({ X: x, Par: x.Paratir })), 'Δεν υπάρχουν όπλα.');
   sh.row(RH);
   // σύνολα ανά τύπο
   const sCol = [[2, 4], [5, 6], [7, 7], [8, 8], [9, 9]];
@@ -481,9 +493,10 @@ function lexeis(p) {
   if (word) out.push(word);
   return out;
 }
-function drawSegs(ops, segs, x, base, s, m) {
+let UID = 0;
+function drawSegs(ops, segs, x, base, s, tag) {
   for (const g of segs) {
-    ops.push(Object.assign({ t: 'T', s: g.s, x: x, y: base - (g.sup ? g.sz * 0.62 * s : 0), f: g.f, sz: g.sz * s, hs: 1 }, m, g.sup ? { sup: 1 } : null));
+    ops.push(Object.assign({ t: 'T', s: g.s, x: x, y: base - (g.sup ? g.sz * 0.62 * s : 0), f: g.f, sz: g.sz * s, hs: 1 }, tag || {}));
     x += g.w * s;
   }
   return x;
@@ -514,13 +527,14 @@ function noteOps(ops, lines, x0, y0, s) {
         if (cur.length) rows.push(cur);
         const lh = p.Sz * 1.15;
         rows.forEach((row, i) => {
-          const m = { g: ++GID, al: 'L', a: x0 + (xa + pad) * s, b: x0 + (xb - pad) * s };
           const words = row.filter(t => !t.sp), gaps = row.filter(t => t.sp);
           const natural = row.reduce((a, t) => a + t.w, 0);
           const extra = i < rows.length - 1 && gaps.length ? (avail - natural) / gaps.length : 0;
           let x = x0 + (xa + pad) * s;
           const base = y0 + (y + 1.5 + p.Sz * 0.93 + i * lh) * s;
-          for (const t of row) { if (t.sp) { x += (t.w + extra) * s; continue; } x = drawSegs(ops, t.segs, x, base, s, m); }
+          const u = ++UID, bx = { x1: x0 + (xa + pad) * s, x2: x0 + (xa + pad + avail) * s, al: 'L', y: base, f: fkey(!!p.B, !!p.I), sz: p.Sz * s, hs: 1, pad: 0, top: base - p.Sz * 0.9 * s, bot: base + p.Sz * 0.25 * s };
+          let wd = 0;
+          for (const t of row) { if (t.sp) { x += (t.w + extra) * s; continue; } x = drawSegs(ops, t.segs, x, base, s, { u, wd: wd++, bx }); }
           void words;
         });
         const need = rows.length * lh + 3;
@@ -532,9 +546,10 @@ function noteOps(ops, lines, x0, y0, s) {
       if (p.Al === 'C') x = xa + (xb - xa - total) / 2; else if (p.Al === 'R') x = xb - pad - total; else x = xa + pad;
       const base = y0 + (y + ln.H / 2 + p.Sz * 0.36) * s;
       let xx = x0 + x * s;
-      const m = { g: ++GID, al: p.Al === 'C' || p.Al === 'R' ? p.Al : 'L', a: x0 + (xa + pad) * s, b: x0 + (xb - pad) * s };
-      for (const t of toks) { if (t.sp) { xx += t.w * s; continue; } xx = drawSegs(ops, t.segs, xx, base, s, m); }
-      if (p.U) ops.push({ t: 'L', x1: x0 + x * s, y1: base + p.Sz * 0.12 * s, x2: x0 + (x + total) * s, y2: base + p.Sz * 0.12 * s, w: Math.max(0.5, p.Sz * 0.06 * s), c: '#000' });
+      const u = ++UID, bx = { x1: x0 + xa * s, x2: x0 + xb * s, al: p.Al || 'L', y: base, f: fkey(!!p.B, !!p.I), sz: p.Sz * s, hs: 1, pad: pad * s, top: y0 + y * s, bot: y0 + (y + ln.H) * s, U: !!p.U };
+      let wd = 0;
+      for (const t of toks) { if (t.sp) { xx += t.w * s; continue; } xx = drawSegs(ops, t.segs, xx, base, s, { u, wd: wd++, bx }); }
+      if (p.U) ops.push({ t: 'L', x1: x0 + x * s, y1: base + p.Sz * 0.12 * s, x2: x0 + (x + total) * s, y2: base + p.Sz * 0.12 * s, w: Math.max(0.5, p.Sz * 0.06 * s), c: '#000', uu: u });
     }
     y += ln.H;
   }
@@ -560,13 +575,96 @@ function simeiomataPages(items, ctx0) {
   const pages = [];
   koutia.forEach((k, i) => {
     const pi = Math.floor(i / n), ki = i % n;
-    if (!pages[pi]) pages[pi] = { ops: [], zoom: z, anaSelida: n };
+    if (!pages[pi]) pages[pi] = { ops: [], zoom: z, anaSelida: n, gorig: {} };
     const top = M + ki * slot;
     const y0 = n > 1 ? top + Math.max(0, (slot - k.H * s) / 2) : top + 0.75;
+    const it = items[i], hm = it.Hmera instanceof Date ? it.Hmera : new Date(it.Hmera);
+    let g = 'sim|' + hm.getFullYear() + '-' + L.pad2(hm.getMonth() + 1) + '-' + L.pad2(hm.getDate()) + '|' + (it.Eidos || '') + '|' + (it.Onoma || '');
+    while (pages.some(pg => pg.gorig[g])) g += '+';
+    const from = pages[pi].ops.length;
     noteOps(pages[pi].ops, k.lines, x0, y0, s);
+    for (let q = from; q < pages[pi].ops.length; q++) pages[pi].ops[q].g = g;
+    pages[pi].gorig[g] = { x: x0, y: y0, s };
     const teleutaio = i === koutia.length - 1 || (i + 1) % n === 0;
     if (!teleutaio) { const yy = top + slot; pages[pi].ops.push({ t: 'L', x1: x0, y1: yy, x2: x0 + cw, y2: yy, w: 0.75, c: '#A6A6A6', dash: 1 }); }
   });
+  return pages;
+}
+
+// ================================================ ΧΕΙΡΟΚΙΝΗΤΕΣ ΑΛΛΑΓΕΣ (ΛΜΧ4)
+// E = { ομάδα: { 'αρχικό κείμενο#ν': { s, b, k }, _add: [{ x, y, s, b, sz }] } }
+// Ομάδα: μία σελίδα προγράμματος/οπλισμού μιας ημέρας ή ένα αδειόχαρτο. Το «#ν» ξεχωρίζει
+// το ίδιο κείμενο που εμφανίζεται πολλές φορές στην ίδια ομάδα (π.χ. «Ο» στις υπογραφές).
+// Κάθε σελίδα παίρνει και τη λίστα pg.units (θέση και κείμενο κάθε κομματιού) για την επεξεργασία.
+function opW(o) { return tw(o.s, o.f, o.sz) * (o.hs || 1); }
+function boxOf(list, bx) {
+  let x1 = 1e9, x2 = -1e9, y1 = 1e9, y2 = -1e9;
+  for (const o of list) { x1 = Math.min(x1, o.x); x2 = Math.max(x2, o.x + opW(o)); y1 = Math.min(y1, o.y - o.sz * 0.82); y2 = Math.max(y2, o.y + o.sz * 0.24); }
+  if (bx) { x1 = Math.min(x1, bx.x1); x2 = Math.max(x2, bx.x2); if (bx.top != null) { y1 = Math.min(y1, bx.top); y2 = Math.max(y2, bx.bot); } }
+  if (!list.length && bx) { y1 = bx.top != null ? bx.top : bx.y - bx.sz * 0.82; y2 = bx.bot != null ? bx.bot : bx.y + bx.sz * 0.24; }
+  return { x1, y1, x2, y2 };
+}
+function fontWith(f, b) { const it = f === 'I' || f === 'BI'; return b ? (it ? 'BI' : 'B') : (it ? 'I' : 'R'); }
+function editOps(ed, bx) {
+  const t = String(ed.s == null ? '' : ed.s);
+  if (!t) return [];
+  const f = ed.b != null ? fontWith(bx.f, ed.b) : bx.f;
+  const hs = bx.hs || 1, pad = bx.pad || 0;
+  let sz = bx.sz * (ed.k || 1), w = tw(t, f, sz) * hs;
+  const avail = bx.x2 - bx.x1 - 2 * pad;
+  if (avail > 4 && w > avail) { sz *= avail / w; w = avail; }
+  const x = bx.al === 'C' ? bx.x1 + (bx.x2 - bx.x1 - w) / 2 : bx.al === 'R' ? bx.x2 - pad - w : bx.x1 + pad;
+  const out = [{ t: 'T', s: t, x, y: bx.y, f, sz, hs, ed: 1 }];
+  if (bx.U) out.push({ t: 'L', x1: x, y1: bx.y + sz * 0.12, x2: x + w, y2: bx.y + sz * 0.12, w: Math.max(0.5, sz * 0.06), c: '#000' });
+  return out;
+}
+function applyEdits(pages, E) {
+  E = E || {};
+  for (const pg of pages) {
+    const ops = pg.ops, cnt = {}, units = [];
+    for (let i = 0; i < ops.length;) {
+      const o = ops[i];
+      if (o.t !== 'T' && o.t !== 'S') { i++; continue; }
+      let j = i + 1;
+      if (o.u) while (j < ops.length && ops[j].u === o.u && ops[j].t === 'T') j++;
+      const idx = []; for (let k = i; k < j; k++) idx.push(k);
+      let text = '';
+      if (o.t === 'T') { let wd = null; for (const k of idx) { const q = ops[k]; if (text && (q.wd == null || q.wd !== wd)) text += ' '; text += q.s; wd = q.wd; } }
+      const g = o.g || pg.g || '', base = o.t === 'S' ? '∅' : text;
+      const c = cnt[g] = cnt[g] || {}; c[base] = (c[base] || 0) + 1;
+      units.push({ g, key: base + '#' + c[base], text, idx, u: o.u, bx: o.bx || null, slot: o.t === 'S' });
+      i = j;
+    }
+    const drop = new Set(), at = {};
+    for (const un of units) {
+      const ed = (E[un.g] || {})[un.key];
+      const list = un.idx.map(k => ops[k]).filter(o => o.t === 'T');
+      if (!ed) { un.cur = un.text; un.box = boxOf(list, un.bx); continue; }
+      const ref = ops[un.idx[0]];
+      const bx = un.bx || { x1: ref.x, x2: ref.x + opW(ref), al: 'L', y: ref.y, f: ref.f, sz: ref.sz, hs: ref.hs || 1, pad: 0 };
+      un.idx.forEach(k => drop.add(k));
+      if (un.u) ops.forEach((q, k) => { if (q.uu === un.u) drop.add(k); });
+      const nw = editOps(ed, bx);
+      at[un.idx[0]] = nw;
+      un.edited = true; un.ed = ed; un.cur = String(ed.s == null ? '' : ed.s);
+      un.box = boxOf(nw.filter(o => o.t === 'T'), bx);
+    }
+    const out = [];
+    ops.forEach((o, k) => { if (at[k]) out.push(...at[k]); if (!drop.has(k)) out.push(o); });
+    // πρόσθετα κείμενα (κλικ σε κενό σημείο)
+    const groups = new Set(units.map(u => u.g)); if (pg.g) groups.add(pg.g);
+    for (const g of groups) {
+      const adds = (E[g] || {})._add; if (!adds || !adds.length) continue;
+      const o0 = (pg.gorig || {})[g] || { x: 0, y: 0 };
+      adds.forEach((a, ai) => {
+        if (!a || !String(a.s || '')) return;
+        const op = { t: 'T', s: String(a.s), x: o0.x + a.x, y: o0.y + a.y, f: fontWith('R', a.b), sz: a.sz || 11, hs: 1, ed: 1 };
+        out.push(op);
+        units.push({ g, key: '+' + ai, text: op.s, cur: op.s, add: true, ai, ed: a, edited: true, box: boxOf([op]) });
+      });
+    }
+    pg.ops = out; pg.units = units;
+  }
   return pages;
 }
 
@@ -611,8 +709,5 @@ function toCanvas(cv, pg, cssW) {
   c.setLineDash([]);
 }
 
-// πλάτος κειμένου σε pt (για τη χειροκίνητη διόρθωση πάνω στη σελίδα)
-function textWidth(s, f, sz, hs) { return tw(s, f, sz) * (hs || 1); }
-function newGroup() { return ++GID; }
-root.LMXR = { init, programPage, oplismosPages, simeiomataPages, toPdf, toCanvas, textWidth, newGroup, PW, PH };
+root.LMXR = { init, programPage, oplismosPages, simeiomataPages, toPdf, toCanvas, readOpla, OPL_KAT, PW, PH, applyEdits, textWidth: tw };
 })(window);
