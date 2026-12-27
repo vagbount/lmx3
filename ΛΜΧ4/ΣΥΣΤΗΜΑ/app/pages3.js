@@ -5,11 +5,12 @@
 const A = window.A, L = A.L, R = window.LMXR, $ = A.$, esc = A.esc, pad2 = A.pad2;
 
 const KINDS = [['prog', 'Πρόγραμμα υπηρεσιών'], ['sim', 'Αδειόχαρτα - υπηρεσιακά'], ['opl', 'Οπλισμός']];
-const ZOOMS = [[760, '100%'], [950, '125%'], [1140, '150%']];
+const ZOOMS = [[0, 'Πλάτος οθόνης'], [760, '100%'], [950, '125%'], [1140, '150%']];
 let CUR = null;   // { kind, pages, k }
 let EP = null;    // ανοιχτό παράθυρο αλλαγής
 const kind = () => localStorage.getItem('lmx4-ed-kind') || 'prog';
-const zoomW = () => +(localStorage.getItem('lmx4-ed-zoom') || 760);
+const zoomSel = () => { const v = localStorage.getItem('lmx4-ed-zoom'); return v != null ? +v : (window.innerWidth < 860 ? 0 : 760); };
+const zoomW = () => { const z = zoomSel(); if (z) return z; const b = $('edPages'); return Math.max(280, Math.min(1140, ((b && b.clientWidth) || window.innerWidth - 24) - 8)); };
 const prefix = () => kind() + '|' + A.ymd(A.y, A.m, A.d) + '|';
 const isBold = f => f === 'B' || f === 'BI';
 
@@ -54,7 +55,7 @@ A.register('edit', {
     const dOpts = Array.from({ length: N }, (_, i) => { const d = i + 1, w = L.mkDate(A.y, A.m, d).getDay(); return '<option value="' + d + '"' + (d === A.d ? ' selected' : '') + '>' + L.MERES_MIKRA[w] + ' ' + d + '</option>'; }).join('');
     let h = '<div class="toolbar edtool"><div class="seg">' + KINDS.map(([id, l]) => '<button data-edk="' + id + '" class="' + (id === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
       '<div class="seg"><button data-edd="-1" aria-label="Προηγούμενη μέρα">‹</button><select id="edDay" aria-label="Ημέρα">' + dOpts + '</select><button data-edd="1" aria-label="Επόμενη μέρα">›</button></div>' +
-      '<div class="seg">' + ZOOMS.map(([w, l]) => '<button data-edz="' + w + '" class="' + (w === zoomW() ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+      '<div class="seg">' + ZOOMS.map(([w, l]) => '<button data-edz="' + w + '" class="' + (w === zoomSel() ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
       '<span class="sp"></span><button id="edPdf" class="pri">Φτιάξε το PDF</button></div>';
     h += '<div class="edwrap"><div class="edpages" id="edPages"><p class="note">Ετοιμάζω το έντυπο…</p></div><aside class="card edside" id="edSide"></aside></div>';
     v.innerHTML = h;

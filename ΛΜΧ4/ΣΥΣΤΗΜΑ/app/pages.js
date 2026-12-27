@@ -184,7 +184,7 @@ A.register('so', {
     const cnt = r => { const c = { y: 0, e: 0, a: 0, k: 0 }; for (let d = 0; d < N; d++) { const t = A.kodTypos(r.d[d]); if (!r.d[d]) c.k++; else if (t === 'ΥΠΗΡΕΣΙΑ' || t === 'ΚΕΦΑΛΙΔΑ') c.y++; else if (t === 'ΕΞΟΔΟΣ') c.e++; else if (t === 'ΑΔΕΙΑ') c.a++; } return c; };
     A.Grid(v, {
       id: 'so', label: 'Σεντόνι οπλιτών', enter: 'right',
-      fixed: [{ label: 'Α/Α', w: 34 }, { label: 'ΒΑΘΜΟΣ', w: 104 }, { label: 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', w: 220 }],
+      fixed: window.innerWidth < 860 ? [{ label: '#', w: 24 }, { label: 'ΒΑΘΜ.', w: 52 }, { label: 'ΟΝΟΜΑ', w: 116 }] : [{ label: 'Α/Α', w: 34 }, { label: 'ΒΑΘΜΟΣ', w: 104 }, { label: 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', w: 220 }],
       rows: rows.map((r, i) => { const st = eng.OPL[L.up(r.on)]; return { fixed: [i + 1, esc(st ? st.Vathmos : ''), '<b>' + esc(r.on) + '</b>'], cls: st ? '' : 'gone', tip: st ? (st.Kinito ? 'κινητό ' + st.Kinito : '') : 'Δεν είναι πια στη δύναμη' }; }),
       cols, emptyText: 'Δεν υπάρχουν οπλίτες. Πρόσθεσε στη Δύναμη › Οπλίτες.',
       sums: [{ label: 'Υπ', title: 'Υπηρεσίες' }, { label: 'Εξ', title: 'Έξοδοι' }, { label: 'Αδ', title: 'Ημέρες άδειας' }, { label: 'Κεν', title: 'Χωρίς καταχώρηση' }],
@@ -245,8 +245,8 @@ A.register('ss', {
     const so = steOpts(), names = new Set(so.map(o => L.up(o.v)));
     A.Grid(v, {
       id: 'ss', label: 'Σεντόνι στελεχών', enter: 'down',
-      fixed: [{ label: 'ΗΜ/ΝΙΑ', w: 44 }, { label: 'ΗΜΕΡΑ', w: 76 }],
-      rows: Array.from({ length: N }, (_, i) => ({ fixed: ['<b>' + (i + 1) + '</b>', '<span style="color:' + (A.isWe(i + 1) ? 'var(--bad)' : 'inherit') + '">' + A.MERA_ON[L.mkDate(y, m, i + 1).getDay()] + '</span>'], cls: A.isToday(i + 1) ? 'today' : '' })),
+      fixed: window.innerWidth < 860 ? [{ label: '#', w: 30 }, { label: 'ΗΜΕΡΑ', w: 44 }] : [{ label: 'ΗΜ/ΝΙΑ', w: 44 }, { label: 'ΗΜΕΡΑ', w: 76 }],
+      rows: Array.from({ length: N }, (_, i) => ({ fixed: ['<b>' + (i + 1) + '</b>', '<span style="color:' + (A.isWe(i + 1) ? 'var(--bad)' : 'inherit') + '">' + (window.innerWidth < 860 ? A.MIKRA : A.MERA_ON)[L.mkDate(y, m, i + 1).getDay()] + '</span>'], cls: A.isToday(i + 1) ? 'today' : '' })),
       cols,
       get: (ri, ci) => String((SS[cols[ci].key] || [])[ri] || ''),
       cellCls: (ri, ci, val) => {

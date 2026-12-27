@@ -1,0 +1,38 @@
+/* ΛΜΧ4 στο κινητό: η ίδια εμφάνιση με το laptop, προσαρμοσμένη σε μικρή οθόνη */
+#menuBtn{display:none;font-size:20px;min-height:38px;padding:0 10px}
+.lock{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+.lockbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:380px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.lockbox .brand{padding:0 0 10px}
+.lockbox form{display:flex;gap:8px}
+.lockbox input{flex:1;min-height:44px;font-size:17px}
+.lockbox button{min-height:44px;padding:0 16px}
+
+@media (max-width: 860px) {
+  .app{grid-template-columns:minmax(0,1fr);height:100vh;height:100dvh}
+  .side{position:fixed;top:0;bottom:0;left:0;width:270px;z-index:90;transform:translateX(-105%);transition:transform .18s ease;box-shadow:4px 0 24px rgba(0,0,0,.25)}
+  body.navopen .side{transform:none}
+  body.navopen::after{content:'';position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:80}
+  .nav button{min-height:44px;font-size:15px}
+  #menuBtn{display:inline-flex;align-items:center}
+  .top{padding:6px 8px;gap:4px;min-height:52px;padding-top:max(6px, env(safe-area-inset-top))}
+  .top h1{font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:0}
+  #undo,#redo{font-size:0;min-height:38px;padding:0 9px}
+  #undo::before{content:'↶';font-size:19px}
+  #redo::before{content:'↷';font-size:19px}
+  .status{display:none}
+  .mon{order:10;width:100%;justify-content:space-between}
+  .mon select{flex:1}
+  .view{padding:10px 10px 70px}
+  .cols-day,.cols2{grid-template-columns:minmax(0,1fr)}
+  .pvbox{position:static}
+  .card{padding:12px}
+  .toolbar{flex-wrap:wrap}
+  button,select,input:not([type=checkbox]):not([type=radio]){min-height:40px}
+  .seg button{min-height:36px}
+  table.t td input,table.t td select{min-height:36px}
+  .edwrap{grid-template-columns:minmax(0,1fr)}
+  .edside{position:static;max-height:none}
+  .edpop{width:calc(100vw - 16px);max-width:420px}
+  .cellpop{max-width:calc(100vw - 16px)}
+  dialog{max-width:calc(100vw - 24px)}
+}

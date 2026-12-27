@@ -162,8 +162,12 @@ A.Grid = function (host, cfg) {
   }
 
   // ------------------------------------------------------------ ποντίκι
-  let drag = false;
+  let drag = false, lastPT = 'mouse';
+  // με το δάχτυλο (κινητό): ένα πάτημα σε κελί ανοίγει την επεξεργασία (και το πληκτρολόγιο)
+  wrap.addEventListener('pointerdown', e => { lastPT = e.pointerType; }, true);
+  wrap.addEventListener('click', e => { if (lastPT !== 'touch' || ed) return; const c = e.target.closest('td.c'); if (!c) return; setCur(+c.dataset.r, +c.dataset.c); openEditor(); });
   wrap.addEventListener('mousedown', e => {
+    if (lastPT === 'touch') return;
     const c = e.target.closest('td.c'); if (!c) return;
     e.preventDefault(); wrap.focus({ preventScroll: true });
     closeEditor(false);

@@ -1,0 +1,10 @@
+{
+  "name": "ΛΜΧ4 - υπηρεσίες και οπλισμός",
+  "short_name": "ΛΜΧ4",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f3ee",
+  "theme_color": "#4d5a24",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

@@ -229,3 +229,4 @@ dialog .btnrow{justify-content:flex-end;margin-top:16px}
 .seg select{border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;min-height:26px;font-size:12px}
 .edpop label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px}
 .edpop label.chk input{width:auto;min-height:0;margin-top:2px;flex:none}
+.kapp{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.kapp h3{font-size:14px;margin:0 0 6px}

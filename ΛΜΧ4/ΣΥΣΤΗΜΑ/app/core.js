@@ -300,6 +300,33 @@ A.setData = function (data, label, reason) {
   A.D = data; ENG = null; dirty = true; scheduleSave(reason); updUndo();
 };
 
+// ------------------------------------------------------------------ τι διαφέρει ανάμεσα σε δύο εκδόσεις στοιχείων
+// (αλλαγές από το κινητό: ποια κομμάτια άλλαξαν σε σχέση με αυτό που είχε έρθει από το laptop)
+const PART_LABEL = { opl: 'Δύναμη · οπλίτες', ste: 'Δύναμη · στελέχη', yp: 'Κατάλογος υπηρεσιών', wraria: 'Ωράρια', ryth: 'Ρυθμίσεις', vathmoi: 'Βαθμοί', opla: 'Οπλισμός', cheir: 'Αλλαγές στο έντυπο' };
+const sj = v => JSON.stringify(v == null ? null : v);
+A.diffParts = function (base, data) {
+  base = base || {}; data = data || {};
+  const out = [];
+  for (const k of Object.keys(PART_LABEL)) if (sj(base[k]) !== sj(data[k])) out.push({ k, label: PART_LABEL[k] });
+  const ms = new Set([...Object.keys(base.months || {}), ...Object.keys(data.months || {})]);
+  for (const m of [...ms].sort()) for (const w of ['opl', 'ste']) {
+    if (sj(((base.months || {})[m] || {})[w]) === sj(((data.months || {})[m] || {})[w])) continue;
+    const [y, mm] = m.split('-').map(Number);
+    out.push({ k: 'm:' + m + ':' + w, label: (w === 'opl' ? 'Σεντόνι οπλιτών' : 'Σεντόνι στελεχών') + ' ' + MHNES[mm - 1] + ' ' + y });
+  }
+  return out;
+};
+A.partOf = function (D, k) { if (!k.startsWith('m:')) return D[k]; const [, m, w] = k.split(':'); return ((D.months || {})[m] || {})[w]; };
+A.applyParts = function (D, src, keys) {
+  for (const k of keys) {
+    const v = A.partOf(src, k), cp = v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+    if (!k.startsWith('m:')) { if (cp === undefined) delete D[k]; else D[k] = cp; continue; }
+    const [, m, w] = k.split(':'); D.months = D.months || {};
+    if (cp === undefined) { if (D.months[m]) { delete D.months[m][w]; if (!Object.keys(D.months[m]).length) delete D.months[m]; } }
+    else (D.months[m] = D.months[m] || {})[w] = cp;
+  }
+};
+
 // ------------------------------------------------------------------ ενέργειες
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;

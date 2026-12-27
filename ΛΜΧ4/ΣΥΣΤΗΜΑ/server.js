@@ -173,6 +173,8 @@ const routes = {
   // Κινητό: κλειδωμένα στοιχεία στο site
   'GET /api/kinito': () => kinito.status(),
   'POST /api/kinito/now': async () => kinito.syncNow(store.load().data),
+  // «Φτιάξε νέο αρχείο κινητού»: ο ΛΜΧ4 για κινητό, με τα τωρινά στοιχεία, στο site
+  'POST /api/kinito/app': async () => kinito.publishApp(store.load().data),
 };
 
 async function handle(req, res) {
@@ -192,6 +194,15 @@ async function handle(req, res) {
       console.error(e);
       return send(res, 500, { error: e && e.message || String(e) });
     }
+  }
+  // προεπισκόπηση της εφαρμογής κινητού (ό,τι θα ανέβει με «Φτιάξε νέο αρχείο κινητού»), με τα τωρινά στοιχεία
+  if (url.pathname === '/kinito-preview') { res.writeHead(302, { Location: '/kinito-preview/' }); return res.end(); }
+  if (url.pathname.startsWith('/kinito-preview/')) {
+    let f = decodeURIComponent(url.pathname.slice('/kinito-preview/'.length)) || 'index.html';
+    if (f === 'data.json') return send(res, 200, JSON.stringify(store.load().data || null), TYPES['.json']);
+    const b = kinito.appBuild(true).files[f];
+    if (!b) return send(res, 404, '404', 'text/plain; charset=utf-8');
+    return send(res, 200, b, TYPES[path.extname(f).toLowerCase()] || (f.endsWith('.webmanifest') ? 'application/manifest+json' : 'application/octet-stream'));
   }
   // στατικά αρχεία της σελίδας
   let p = decodeURIComponent(url.pathname); if (p === '/') p = '/index.html';

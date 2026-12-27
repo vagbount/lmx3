@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4d5a24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ΛΜΧ4">
+<title>ΛΜΧ4</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="app.css?v=__V__">
+<link rel="stylesheet" href="phone.css?v=__V__">
+</head>
+<body class="phone">
+<div class="app">
+  <aside class="side">
+    <div class="brand"><b>ΛΜΧ4</b><span>υπηρεσίες · οπλισμός</span></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot" id="foot"></div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <button class="ghost" id="menuBtn" aria-label="Μενού">☰</button>
+      <h1 id="title">ΛΜΧ4</h1>
+      <button class="ghost" id="undo" title="Αναίρεση" aria-label="Αναίρεση" disabled>↶ Αναίρεση</button>
+      <button class="ghost" id="redo" title="Επανάληψη" aria-label="Επανάληψη" disabled>↷</button>
+      <div class="mon" id="monBox"><button id="mPrev" aria-label="Προηγούμενος μήνας">‹</button><select id="mina" aria-label="Μήνας"></select><button id="mNext" aria-label="Επόμενος μήνας">›</button></div>
+      <div class="status" id="status" aria-live="polite"></div>
+    </div>
+    <div class="view" id="view"><p class="note" style="padding:20px">Φόρτωμα…</p></div>
+  </main>
+</div>
+<div id="pop"></div>
+__PREVIEW__<script src="phone.js?v=__V__"></script>
+<script src="engine.js?v=__V__"></script>
+<script src="render.js?v=__V__"></script>
+<script src="xlsxw.js?v=__V__"></script>
+<script src="core.js?v=__V__"></script>
+<script src="grid.js?v=__V__"></script>
+<script src="pages.js?v=__V__"></script>
+<script src="pages3.js?v=__V__"></script>
+<script src="pages2.js?v=__V__"></script>
+</body>
+</html>

@@ -28,7 +28,7 @@ function tableEditor(host, cfg) {
       } else {
         let dl = '';
         if (c.list) { const id = 'dl-' + cfg.id + '-' + c.key.replace(/[^A-Za-zΑ-Ωα-ω0-9]/g, ''); dl = ' list="' + id + '"'; dls[id] = typeof c.list === 'function' ? c.list() : c.list; }
-        h += '<td' + w + '><input size="' + sz[c.key] + '" data-k="' + esc(c.key) + '" value="' + esc(v) + '"' + dl + (c.ph ? ' placeholder="' + esc(typeof c.ph === 'function' ? c.ph(row) : c.ph) + '"' : '') + ' aria-label="' + esc(c.label) + '"' + (c.type === 'time' ? ' inputmode="numeric"' : '') + '></td>';
+        h += '<td' + w + '><input size="' + sz[c.key] + '" style="min-width:' + Math.min(26, sz[c.key] * 0.5 + 0.5).toFixed(1) + 'em" data-k="' + esc(c.key) + '" value="' + esc(v) + '"' + dl + (c.ph ? ' placeholder="' + esc(typeof c.ph === 'function' ? c.ph(row) : c.ph) + '"' : '') + ' aria-label="' + esc(c.label) + '"' + (c.type === 'time' ? ' inputmode="numeric"' : '') + '></td>';
       }
     }
     h += '<td class="act">' + (cfg.canMove !== false ? '<button data-tmv="-1" title="Πάνω" aria-label="Πάνω">▲</button><button data-tmv="1" title="Κάτω" aria-label="Κάτω">▼</button>' : '') + '<button class="del" data-tdel title="Διαγραφή" aria-label="Διαγραφή">✕</button></td></tr>';
@@ -427,7 +427,7 @@ A.register('sys', {
   render(v) {
     const k = A.kinito || {}, P = A.paths, S = A.settings;
     let h = '<div class="cols2"><div>';
-    h += '<div class="card"><h2>Αλλαγές από το κινητό</h2><p class="note" style="margin-top:0">Στο κινητό: «Αλλαγές από το κινητό» › «Αποθήκευση αλλαγών σε αρχείο». Διάλεξε εδώ το αρχείο (ΑΛΛΑΓΕΣ ΚΙΝΗΤΟΥ ….json) για να περάσουν στον ΛΜΧ4.</p><div class="btnrow"><button id="chgPick">Διάλεξε αρχείο αλλαγών…</button><input type="file" id="chgFile" accept=".json" hidden></div><div class="st" id="chgSt"></div></div>';
+    h += '<div class="card"><h2>Αλλαγές από το κινητό</h2><p class="note" style="margin-top:0">Στο κινητό: Σύστημα › «Στείλε τις αλλαγές στο laptop». Διάλεξε εδώ το αρχείο που ήρθε (ΑΛΛΑΓΕΣ ΚΙΝΗΤΟΥ ….json) για να περάσουν στον ΛΜΧ4.</p><div class="btnrow"><button id="chgPick">Διάλεξε αρχείο αλλαγών…</button><input type="file" id="chgFile" accept=".json" hidden></div><div class="st" id="chgSt"></div></div>';
     h += '<div class="card"><h2>Κινητό <span>' + (k.ok ? 'https://vagbount.github.io/lmx3/' : '') + '</span></h2>';
     if (!k.ok) h += '<p class="note" style="margin-top:0">Δεν βρέθηκε ο φάκελος «ΛΜΧ3 ΚΙΝΗΤΟ» (με το ΚΩΔΙΚΟΣ.txt και τον UNIVERSAL) στο <span class="mono">' + esc(k.dir || P.kinito) + '</span>. Χωρίς αυτόν το κινητό δεν ενημερώνεται από εδώ (π.χ. σε φλασάκι).</p>';
     else {
@@ -435,6 +435,9 @@ A.register('sys', {
       h += '<label class="chk"><input type="checkbox" id="autoK"' + (S.autoKinito ? ' checked' : '') + '> Στέλνε μόνο του 1,5 λεπτό μετά από κάθε αλλαγή (όταν υπάρχει ίντερνετ)</label>';
       h += '<div class="btnrow" style="margin-top:10px"><button class="pri" id="kNow">Στείλε τώρα</button></div><div class="st" id="kSt"></div>';
       h += '<p class="note">Τα στοιχεία φεύγουν κλειδωμένα με τον κωδικό του ΚΩΔΙΚΟΣ.txt, όπως πριν. Τα κινητά δεν χρειάζεται να αλλάξουν τίποτα.<br>Η παλιά εργασία των Windows «ΛΜΧ3 κινητό - αποστολή στοιχείων» (που έστελνε από τα Excel) δεν χρειάζεται πια και πρέπει να μένει απενεργοποιημένη.</p>';
+      h += '<div class="kapp"><h3>Εφαρμογή κινητού</h3><p class="note" style="margin-top:0">Το κινητό τρέχει τον ίδιο τον ΛΜΧ4. Όταν ο ΛΜΧ4 αποκτήσει κάτι νέο (ή θες να ξαναστήσεις την εφαρμογή του κινητού), πάτα «Φτιάξε νέο αρχείο κινητού»: ανεβαίνει στο site και τα κινητά το παίρνουν μόνα τους. Δες πρώτα την προεπισκόπηση.</p>' +
+        (k.app ? '<p class="note">' + (k.app.ok ? '<span class="ok">✓</span> ' : '<span class="no">!</span> ') + esc(k.app.msg) + ' (' + A.fmtT(k.app.t) + ')' + (k.app.ok && k.app.V !== k.appV ? '<br><b>Υπάρχει νεότερη έκδοση του ΛΜΧ4 για το κινητό.</b>' : '') + '</p>' : '') +
+        '<div class="btnrow"><button id="kPrev">Προεπισκόπηση σε μέγεθος κινητού</button><button class="pri" id="kApp">Φτιάξε νέο αρχείο κινητού</button></div><div class="st" id="kAppSt"></div></div>';
       if (k.log && k.log.length) h += '<details><summary class="note" style="cursor:pointer">Ιστορικό</summary><ul class="note" style="padding-left:18px">' + k.log.map(x => '<li>' + A.fmtT(x.t) + ' · ' + esc(x.msg) + '</li>').join('') + '</ul></details>';
     }
     h += '</div>';
@@ -454,6 +457,18 @@ A.register('sys', {
     loadBackups();
   },
 });
+// αλλαγές από τον ΛΜΧ4 του κινητού: περνάνε τα κομμάτια που άλλαξαν στο κινητό
+async function phoneChanges(j, st) {
+  const parts = A.diffParts(j.base, j.data);
+  if (!parts.length) { st.className = 'st'; st.textContent = 'Το αρχείο δεν έχει αλλαγές.'; return; }
+  const both = parts.filter(p => JSON.stringify(A.partOf(A.D, p.k) == null ? null : A.partOf(A.D, p.k)) !== JSON.stringify(A.partOf(j.base, p.k) == null ? null : A.partOf(j.base, p.k)));
+  const html = '<p>Αλλαγές από το κινητό (' + esc(A.fmtT(j.t)) + '):</p><ul>' + parts.map(p => '<li>' + esc(p.label) + (both.includes(p) ? ' <span class="no">· άλλαξε και στο laptop από τότε</span>' : '') + '</li>').join('') + '</ul>' +
+    (both.length ? '<p class="warn" style="padding:6px 8px;border-radius:6px">Όπου άλλαξε και το laptop, θα κρατηθεί η έκδοση του κινητού για εκείνο το κομμάτι. Η «Αναίρεση» τα γυρίζει πίσω.</p>' : '');
+  if (!await A.confirm('Αλλαγές από το κινητό', html, 'Πέρασέ τες')) return;
+  A.commit('Αλλαγές κινητού (' + parts.length + ')', D => A.applyParts(D, j.data, parts.map(p => p.k)));
+  st.className = 'st ok'; st.textContent = 'Πέρασαν ' + parts.length + ' αλλαγές από το κινητό.';
+  A.toast('Πέρασαν οι αλλαγές του κινητού.', 'Αναίρεση', A.undo);
+}
 async function loadBackups() {
   const ul = $('bkList'); if (!ul) return;
   try {
@@ -464,7 +479,14 @@ async function loadBackups() {
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || A.page !== 'sys') return;
   try {
-    if (b.id === 'kNow') { const st = $('kSt'); st.className = 'st'; st.textContent = 'Στέλνω…'; b.disabled = true; await A.flush(); A.kinito = await A.api('POST', '/api/kinito/now'); A.refresh(); }
+    if (b.id === 'kPrev') { window.open('/kinito-preview/', 'lmx4kinito', 'width=410,height=860'); }
+    else if (b.id === 'kApp') {
+      if (!await A.confirm('Νέο αρχείο κινητού', '<p>Θα ανέβει στο site <b>η εφαρμογή κινητού από τον ΛΜΧ4 που έχεις τώρα</b>, μαζί με τα τωρινά στοιχεία (κλειδωμένα με τον ίδιο κωδικό).</p><p>Όλα τα κινητά θα την πάρουν μόνα τους μόλις ανοίξουν τη σελίδα. Τον κωδικό δεν χρειάζεται να τον ξαναγράψουν.</p>', 'Ανέβασέ το', 'pri')) return;
+      const st = $('kAppSt'); st.className = 'st'; st.textContent = 'Φτιάχνω και ανεβάζω…'; b.disabled = true; await A.flush();
+      try { A.kinito = await A.api('POST', '/api/kinito/app'); A.refresh(); A.toast('Η νέα εφαρμογή κινητού ανέβηκε.'); }
+      catch (x) { st.className = 'st bad'; st.textContent = x.message; b.disabled = false; }
+    }
+    else if (b.id === 'kNow') { const st = $('kSt'); st.className = 'st'; st.textContent = 'Στέλνω…'; b.disabled = true; await A.flush(); A.kinito = await A.api('POST', '/api/kinito/now'); A.refresh(); }
     else if (b.id === 'bkNow') { await A.flush(); const r = await A.api('POST', '/api/backup', { label: 'ΧΕΙΡΟΚΙΝΗΤΟ' }); A.toast('Αντίγραφο: ' + r.name); loadBackups(); }
     else if (b.id === 'bkOpen') A.open('backups');
     else if (b.dataset.openw) A.open(b.dataset.openw);
@@ -484,7 +506,9 @@ document.addEventListener('change', async e => {
     const f = t.files[0]; t.value = ''; if (!f) return;
     const st = $('chgSt');
     try {
-      const j = JSON.parse(await f.text()), ed = j.allages || j;
+      const j = JSON.parse(await f.text());
+      if (j.lmx4kinito) { await phoneChanges(j, st); return; }
+      const ed = j.allages || j;
       const keys = Object.keys(ed).filter(k => /^\d{4}-\d{2}\|(o|oe|s)\|/.test(k));
       if (!keys.length) throw new Error('Το αρχείο δεν έχει αλλαγές κινητού.');
       const show = keys.slice(0, 40).map(k => { const p = k.split('|'); return '<li>' + esc(p[0] + ' · ' + (p[1] === 's' ? 'στελέχη ' : p[1] === 'oe' ? 'επιστροφή ' : '') + p[2] + (p[3] ? ' · ' + p[3] + 'η' : '') + ' → ' + (ed[k] || '(κενό)')) + '</li>'; }).join('');
