@@ -207,7 +207,8 @@ dialog .btnrow{justify-content:flex-end;margin-top:16px}
 .edtool{flex-wrap:wrap;gap:8px}
 .edtool select{min-height:30px}
 .edwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start;margin-top:12px}
-.edpages{display:flex;flex-direction:column;align-items:center;gap:6px;overflow:auto;padding-bottom:20px}
+.edpages{display:flex;flex-direction:column;align-items:flex-start;gap:6px;overflow:auto;padding-bottom:20px}
+.edpages>*{margin-left:auto;margin-right:auto}
 .edpg{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);margin-top:6px}
 .edpg canvas{display:block}
 .edov{position:absolute;inset:0;cursor:copy}

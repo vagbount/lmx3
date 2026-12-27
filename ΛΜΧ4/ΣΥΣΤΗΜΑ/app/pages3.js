@@ -138,6 +138,7 @@ function openEd(pi, ui, at) {
     '<datalist id="epDl">' + [...forms].map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
     '<select id="epP" aria-label="Άτομο από τη δύναμη"><option value="">Άτομο από τη δύναμη…</option><optgroup label="Στελέχη">' + P.ste.map((p, i) => '<option value="s' + i + '">' + esc(p.v + ' ' + p.on) + '</option>').join('') + '</optgroup><optgroup label="Οπλίτες">' + P.opl.map((p, i) => '<option value="o' + i + '">' + esc(p.v + ' ' + p.on) + '</option>').join('') + '</optgroup></select>' +
     '<label class="chk" id="epRankL" hidden><input type="checkbox" id="epRank" checked> <span id="epRankT"></span></label>' +
+    '<label class="chk" id="epFrL" hidden><input type="checkbox" id="epFr" checked> <span id="epFrT"></span></label>' +
     '<div class="btnrow"><button id="epB" class="' + (EP.b ? 'on' : '') + '" title="Έντονα"><b>B</b></button><button id="epSm" title="Μικρότερα">A−</button><button id="epLg" title="Μεγαλύτερα">A+</button><span class="note" id="epK"></span><span class="sp"></span>' +
     (un.edited ? '<button id="epReset" title="Όπως ήταν">' + (un.add ? 'Διαγραφή' : 'Επαναφορά') + '</button>' : '') +
     (!un.add && !un.slot ? '<button id="epDel" title="Να μη φαίνεται">Σβήσιμο</button>' : '') +
@@ -180,9 +181,17 @@ function personPicked(val) {
   let form = hasLower(orig) ? 'yp' : 'on';
   const q = P.all.find(x => x.yp === orig || L.up(x.on) === L.up(orig)); if (q) form = q.yp === orig && hasLower(orig) ? 'yp' : 'on';
   $('epT').value = form === 'yp' ? (p.yp || p.on) : p.on;
-  EP.rank = null; $('epRankL').hidden = true;
+  EP.rank = null; $('epRankL').hidden = true; EP.frasi = null; $('epFrL').hidden = true;
   if (un.add) return;
-  const ru = rankUnit(CUR.pages[EP.pi], un);
+  const pg = CUR.pages[EP.pi];
+  const ru = rankUnit(pg, un);
+  // ο μόνιμος διοικητής δεν θέλει «(Για τον απουσιάζοντα Διοικητή)» από κάτω
+  const mon = A.eng().dioikitisMonimos();
+  if (mon && L.up(mon) === L.up(p.on)) {
+    const ref = ru || un;
+    const fr = pg.units.find(r => r.g === un.g && !r.add && /απουσ/i.test(r.cur) && r.box.y1 >= ref.box.y2 - 3 && r.box.y1 - ref.box.y2 < 18 && Math.min(r.box.x2, ref.box.x2) > Math.max(r.box.x1, ref.box.x1));
+    if (fr) { EP.frasi = fr; $('epFrT').textContent = 'Βγάλε και τη φράση «' + fr.cur + '»'; $('epFrL').hidden = false; }
+  }
   if (ru) {
     const nv = hasLower(ru.cur) ? p.vy : p.v;
     if (nv && nv !== ru.cur) { EP.rank = { un: ru, s: nv }; $('epRankT').textContent = 'Άλλαξε και τον βαθμό: «' + (ru.cur || '—') + '» → «' + nv + '»'; $('epRankL').hidden = false; $('epRank').checked = true; }
@@ -193,6 +202,7 @@ function okEd() {
   if (!EP) return;
   const un = EP.un, s = $('epT').value.trim();
   const rank = EP.rank && $('epRank').checked ? EP.rank : null;
+  const frasi = EP.frasi && $('epFr').checked ? EP.frasi : null;
   A.commit('Αλλαγή στο έντυπο', D => {
     if (un.add) {
       const val = { x: un.ed.x, y: un.ed.y, s, sz: EP.sz || un.ed.sz || 11, b: EP.b };
@@ -205,6 +215,7 @@ function okEd() {
       setEdit(D, un.g, un.key, s === un.text && val.b == null && val.k == null ? null : val);
     }
     if (rank) setEdit(D, rank.un.g, rank.un.key, rank.s === rank.un.text ? null : Object.assign({}, (rank.un.ed || {}), { s: rank.s }));
+    if (frasi) setEdit(D, frasi.g, frasi.key, { s: '' });
   });
   closeEd();
 }
