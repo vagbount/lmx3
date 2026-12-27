@@ -165,6 +165,7 @@ function shiftMonth(n) {
 
 // ------------------------------------------------------------------ πλοήγηση
 const ICONS = {
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/>',
   mera: '<path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4"/><path d="M8 13h3v3H8z"/>',
   so: '<path d="M3 4h18v16H3zM3 9h18M3 14h18M8 4v16"/>',
   ss: '<path d="M3 4h18v16H3zM9 4v16M15 4v16M3 9h18"/>',
@@ -179,7 +180,7 @@ const ICONS = {
 };
 A.register = function (id, def) { A.pages[id] = def; if (!A.order.includes(id)) A.order.push(id); };
 function renderNav() {
-  const groups = [['', ['mera', 'so', 'ss', 'print', 'sum']], ['Στοιχεία', ['opl', 'ste', 'kat', 'opla', 'ryth']], ['', ['sys']]];
+  const groups = [['', ['mera', 'so', 'ss', 'print', 'edit', 'sum']], ['Στοιχεία', ['opl', 'ste', 'kat', 'opla', 'ryth']], ['', ['sys']]];
   let h = '';
   for (const [g, ids] of groups) {
     if (g) h += '<h3>' + g + '</h3>'; else if (h) h += '<h3></h3>';

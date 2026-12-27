@@ -121,11 +121,11 @@ A.register('mera', {
     if (w.length) h += '<div class="card warn"><b>Προσοχή</b><ul>' + w.map(x => '<li>' + x + '</li>').join('') + '</ul></div>';
     h += '</div>';
     // προεπισκόπηση
-    h += '<div class="pvbox"><div class="card"><h2>Πρόγραμμα υπηρεσιών <span class="btnrow"><button data-quick="prog">PDF υπηρεσιών</button><button data-quick="sim"' + (m.sim.length ? '' : ' disabled') + '>Αδειόχαρτα (' + m.sim.length + ')</button><button data-quick="opl">Οπλισμός</button></span></h2><div class="pages" id="dayPv"><p class="note">Ετοιμάζω την προεπισκόπηση…</p></div></div></div>';
+    h += '<div class="pvbox"><div class="card"><h2>Πρόγραμμα υπηρεσιών <span class="btnrow"><button data-quick="prog">PDF υπηρεσιών</button><button data-quick="sim"' + (m.sim.length ? '' : ' disabled') + '>Αδειόχαρτα (' + m.sim.length + ')</button><button data-quick="opl">Οπλισμός</button><button class="pri" data-page="edit" title="Γράψε ό,τι θες πάνω στο έντυπο">✎ Αλλαγές στο έντυπο</button></span></h2><div class="pages" id="dayPv"><p class="note">Ετοιμάζω την προεπισκόπηση…</p></div></div></div>';
     h += '</div>';
     v.innerHTML = h;
     const on = $('days').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
-    R.init().then(() => { const box = $('dayPv'); if (!box) return; previewPages(box, R.programPage(m), Math.min(box.clientWidth || 560, 640)); })
+    R.init().then(() => { const box = $('dayPv'); if (!box) return; previewPages(box, buildPages('prog', A.y, A.m, [A.d]).pages, Math.min(box.clientWidth || 560, 640)); })
       .catch(e => { const box = $('dayPv'); if (box) box.innerHTML = '<p class="st bad">' + esc(e.message) + '</p>'; });
   },
 });
@@ -343,12 +343,16 @@ async function loadRecent() {
   } catch (e) { ul.innerHTML = '<li class="st bad">' + esc(e.message) + '</li>'; }
 }
 // φτιάχνει τις σελίδες ενός είδους
+// (με τις χειροκίνητες αλλαγές της σελίδας «Αλλαγές στο έντυπο»)
+const ymd = (y, m, d) => y + '-' + pad2(m) + '-' + pad2(d);
+function tagPages(pages, g) { pages.forEach((pg, pi) => { pg.g = g + '|' + pi; }); return pages; }
 function buildPages(kind, y, m, days) {
-  const eng = A.eng(), r = eng.trexe(y, m, days);
-  if (kind === 'prog') return { pages: r.meres.flatMap(x => R.programPage(x)), name: r.onomaProg, warn: r.warn, titlos: 'Πρόγραμμα υπηρεσιών' };
-  if (kind === 'sim') return { pages: R.simeiomataPages(r.sim, r.ctx), name: r.onomaSim, warn: r.warn, titlos: 'Αδειόχαρτα - υπηρεσιακά' };
-  return { pages: days.flatMap(d => R.oplismosPages(eng, y, m, d)), name: 'ΟΠΛΙΣΜΟΣ ' + L.formatImeres(days) + ' ' + L.MHNES_GEN[m - 1] + ' ' + y, warn: null, titlos: 'Οπλισμός' };
+  const eng = A.eng(), r = eng.trexe(y, m, days), E = A.D.cheir || {};
+  if (kind === 'prog') return { pages: R.applyEdits(r.meres.flatMap((x, i) => tagPages(R.programPage(x), 'prog|' + ymd(y, m, days[i]))), E), name: r.onomaProg, warn: r.warn, titlos: 'Πρόγραμμα υπηρεσιών' };
+  if (kind === 'sim') return { pages: R.applyEdits(R.simeiomataPages(r.sim, r.ctx), E), name: r.onomaSim, warn: r.warn, titlos: 'Αδειόχαρτα - υπηρεσιακά' };
+  return { pages: R.applyEdits(days.flatMap(d => tagPages(R.oplismosPages(eng, y, m, d), 'opl|' + ymd(y, m, d))), E), name: 'ΟΠΛΙΣΜΟΣ ' + L.formatImeres(days) + ' ' + L.MHNES_GEN[m - 1] + ' ' + y, warn: null, titlos: 'Οπλισμός' };
 }
+A.ymd = ymd;
 A.buildPages = buildPages;
 async function savePdf(b, sub, open) {
   const blob = R.toPdf(b.pages);

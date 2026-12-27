@@ -202,3 +202,29 @@ dialog .btnrow{justify-content:flex-end;margin-top:16px}
 .daypick button.we{color:var(--bad)}
 .daypick button.on{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:600}
 .daypick .wd{font-size:11px;color:var(--mut);text-align:center}
+
+/* ---------- Αλλαγές στο έντυπο ---------- */
+.edtool{flex-wrap:wrap;gap:8px}
+.edtool select{min-height:30px}
+.edwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start;margin-top:12px}
+.edpages{display:flex;flex-direction:column;align-items:center;gap:6px;overflow:auto;padding-bottom:20px}
+.edpg{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);margin-top:6px}
+.edpg canvas{display:block}
+.edov{position:absolute;inset:0;cursor:copy}
+.eu{position:absolute;border-radius:2px;cursor:text}
+.eu:hover{outline:1.5px solid var(--acc);background:rgba(85,107,47,.10)}
+.eu.slot:hover{outline-style:dashed}
+.eu.ed{background:rgba(255,196,0,.22);outline:1px dashed #b8860b}
+.eu.sel{outline:2px solid var(--acc);background:rgba(85,107,47,.16)}
+.edside{position:sticky;top:0;max-height:calc(100vh - 150px);overflow:auto}
+.edpop{position:fixed;z-index:60;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:10px;width:360px;display:flex;flex-direction:column;gap:8px}
+.edpop .h{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edpop input,.edpop select{width:100%;min-height:32px}
+.edpop #epT{font-size:15px}
+.edpop .btnrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.edpop .btnrow .sp{flex:1}
+.edpop button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+@media (max-width:1250px){.edwrap{grid-template-columns:1fr}.edside{position:static;max-height:none}}
+.seg select{border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;min-height:26px;font-size:12px}
+.edpop label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.edpop label.chk input{width:auto;min-height:0;margin-top:2px;flex:none}
