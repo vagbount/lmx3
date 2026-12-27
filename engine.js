@@ -212,7 +212,7 @@ function parseSte(rows) {
   return rows.filter(r => txt(r['ΟΝΟΜΑΤΕΠΩΝΥΜΟ'])).map(r => {
     const on = txt(r['ΟΝΟΜΑΤΕΠΩΝΥΜΟ']), yp = txt(r['ΟΝΟΜΑ ΣΤΗΝ ΥΠΟΓΡΑΦΗ']);
     return { Onoma: on, Vathmos: txt(r['ΒΑΘΜΟΣ']), Thesi: txt(r['ΘΕΣΗ / ΚΑΘΗΚΟΝΤΑ']), Paratir: txt(r['ΠΑΡΑΤΗΡΗΣΕΙΣ']),
-      OnomaYp: onomaYp(on, yp), VathmosYp: vathmosYp(txt(r['ΒΑΘΜΟΣ'])), ExeiTonous: !!yp, Kinito: kinito(r['ΚΙΝΗΤΟ']) };
+      OnomaYp: onomaYp(on, yp), VathmosYp: txt(r['ΒΑΘΜΟΣ ΣΤΗΝ ΥΠΟΓΡΑΦΗ']) || vathmosYp(txt(r['ΒΑΘΜΟΣ'])), ExeiTonous: !!yp, Kinito: kinito(r['ΚΙΝΗΤΟ']) };
   });
 }
 
