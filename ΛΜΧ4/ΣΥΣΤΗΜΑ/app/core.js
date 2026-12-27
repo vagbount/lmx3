@@ -287,6 +287,9 @@ A.load = async function () {
   if (A.D) { // συμβατότητα με παλαιότερα
     A.D.months = A.D.months || {}; A.D.opla = A.D.opla && A.D.opla.list ? A.D.opla : { list: [], ryth: {} };
     A.D.vathmoi = A.D.vathmoi || []; A.D.wraria = A.D.wraria || []; A.D.ryth = A.D.ryth || {};
+    // σημειώσεις του Excel που είχαν μπει ως τιμές (π.χ. «Η λίστα που βγαίνει στα dropdown…»)
+    const note = v => /[a-zά-ώ]/.test(String(v)) || String(v).length > 40;
+    A.D.vathmoi = A.D.vathmoi.filter(v => !note(v)); A.D.wraria = A.D.wraria.filter(v => !note(v));
   }
   lastSaved = r.saved ? new Date(r.saved) : null;
   setStatus();

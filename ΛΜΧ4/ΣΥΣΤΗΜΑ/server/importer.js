@@ -42,6 +42,7 @@ function listFrom(sheet, skip) {
     if (!cols.length) continue;
     const v = txt(row[cols[0]]);
     if (!v || skip.test(up(v))) continue;
+    if (/[a-zά-ώ]/.test(v) || v.length > 40) continue;   // σημειώσεις του φύλλου, όχι τιμές
     if (!out.includes(v)) out.push(v);
   }
   return out;

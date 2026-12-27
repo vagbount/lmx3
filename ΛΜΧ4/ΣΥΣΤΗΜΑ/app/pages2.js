@@ -13,7 +13,7 @@ function tableEditor(host, cfg) {
   let h = '<div class="toolbar"><input type="search" id="tf-' + cfg.id + '" placeholder="Αναζήτηση…" value="' + esc(q) + '" aria-label="Αναζήτηση"><span class="note">' + list.length + ' ' + (cfg.plural || 'γραμμές') + '</span><span class="sp"></span>' + (cfg.tools || '') + '<button class="pri" data-tadd="' + cfg.id + '">+ ' + esc(cfg.addLabel || 'Νέα γραμμή') + '</button></div>';
   h += '<div class="tbl"><table class="t" data-tid="' + cfg.id + '"><thead><tr><th>#</th>' + cfg.cols.map(c => '<th' + (c.w ? ' style="min-width:' + c.w + 'px"' : '') + (c.help ? ' title="' + esc(c.help) + '"' : '') + '>' + esc(c.label) + '</th>').join('') + '<th></th></tr></thead><tbody>';
   const dls = {}, sz = {};
-  for (const c of cfg.cols) sz[c.key] = Math.max(4, Math.min(34, ...list.map(r => Math.ceil((c.get ? c.get(r) : txt(r[c.key])).length * 1.25) + 1), (c.ph || '').length));
+  for (const c of cfg.cols) sz[c.key] = Math.max(4, Math.min(34, ...list.map(r => Math.ceil((c.get ? c.get(r) : txt(r[c.key])).length * 1.4) + 1), typeof c.ph === 'string' ? c.ph.length : 0));
   list.forEach((row, i) => {
     const hit = !q || cfg.cols.some(c => fold(c.get ? c.get(row) : txt(row[c.key])).includes(fold(q)));
     h += '<tr data-i="' + i + '" class="' + (hit ? '' : 'flt') + (cfg.rowCls ? ' ' + cfg.rowCls(row) : '') + '"><td class="n">' + (i + 1) + '</td>';
@@ -28,7 +28,7 @@ function tableEditor(host, cfg) {
       } else {
         let dl = '';
         if (c.list) { const id = 'dl-' + cfg.id + '-' + c.key.replace(/[^A-Za-zΑ-Ωα-ω0-9]/g, ''); dl = ' list="' + id + '"'; dls[id] = typeof c.list === 'function' ? c.list() : c.list; }
-        h += '<td' + w + '><input size="' + sz[c.key] + '" data-k="' + esc(c.key) + '" value="' + esc(v) + '"' + dl + (c.ph ? ' placeholder="' + esc(c.ph) + '"' : '') + ' aria-label="' + esc(c.label) + '"' + (c.type === 'time' ? ' inputmode="numeric"' : '') + '></td>';
+        h += '<td' + w + '><input size="' + sz[c.key] + '" data-k="' + esc(c.key) + '" value="' + esc(v) + '"' + dl + (c.ph ? ' placeholder="' + esc(typeof c.ph === 'function' ? c.ph(row) : c.ph) + '"' : '') + ' aria-label="' + esc(c.label) + '"' + (c.type === 'time' ? ' inputmode="numeric"' : '') + '></td>';
       }
     }
     h += '<td class="act">' + (cfg.canMove !== false ? '<button data-tmv="-1" title="Πάνω" aria-label="Πάνω">▲</button><button data-tmv="1" title="Κάτω" aria-label="Κάτω">▼</button>' : '') + '<button class="del" data-tdel title="Διαγραφή" aria-label="Διαγραφή">✕</button></td></tr>';
@@ -53,6 +53,13 @@ document.addEventListener('change', e => {
   if (v === old) return;
   A.commit((cfg.what || 'Αλλαγή') + ': ' + key.toLowerCase(), D => { const r = cfg.list(D)[i]; if (cfg.onSet) cfg.onSet(r, key, v, D, old); else r[key] = v; }, { noRender: !cfg.renderOnSet });
   t.closest('td').classList.add('chg');
+  // ζωντανή ενημέρωση της ίδιας γραμμής (στήλες μόνο για ανάγνωση, αχνές προτάσεις)
+  const tr = t.closest('tr'), nr = cfg.list(A.D)[i];
+  if (tr && nr) cfg.cols.forEach((c, ci) => {
+    const td = tr.children[ci + 1]; if (!td) return;
+    if (c.ro) td.textContent = c.get ? c.get(nr) : txt(nr[c.key]);
+    else if (typeof c.ph === 'function') { const inp = td.querySelector('input'); if (inp) inp.placeholder = c.ph(nr); }
+  });
 });
 document.addEventListener('input', e => {
   const t = e.target; if (!t.id || !t.id.startsWith('tf-')) return;
@@ -125,7 +132,7 @@ A.register('opl', {
     const D = A.D;
     const epKey = D.opl.some(r => 'ΕΠΙΣΤΡΟΦΗ ΚΑΘΗΜΕΡΙΝΗ' in r) ? 'ΕΠΙΣΤΡΟΦΗ ΚΑΘΗΜΕΡΙΝΗ' : 'ΩΡΑ ΕΠΙΣΤΡΟΦΗΣ';
     const known = [
-      { key: 'ΒΑΘΜΟΣ', label: 'ΒΑΘΜΟΣ', type: 'select', options: () => [''].concat(D.vathmoi), w: 90 },
+      { key: 'ΒΑΘΜΟΣ', label: 'ΒΑΘΜΟΣ', list: () => D.vathmoi, upper: true, w: 110 },
       { key: 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', label: 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', w: 210, upper: true },
       { key: 'ΜΟΝΑΔΑ / ΔΙΜΟΙΡΙΑ', label: 'ΜΟΝΑΔΑ / ΔΙΜΟΙΡΙΑ', w: 110 },
       { key: 'ΚΙΝΗΤΟ', label: 'ΚΙΝΗΤΟ', w: 110 },
@@ -163,12 +170,13 @@ A.register('ste', {
     v.innerHTML = '<p class="note" style="margin-top:0">Από εδώ γεμίζουν οι επιλογές του σεντονιού στελεχών και οι υπογραφές. Το «όνομα στην υπογραφή» γράφεται με τόνους (π.χ. Λαγός Ευστάθιος).</p>';
     const D = A.D;
     const known = [
-      { key: 'ΒΑΘΜΟΣ', label: 'ΒΑΘΜΟΣ', type: 'select', options: () => [''].concat(D.vathmoi), w: 110 },
-      { key: 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', label: 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', w: 210, upper: true },
-      { key: 'ΟΝΟΜΑ ΣΤΗΝ ΥΠΟΓΡΑΦΗ', label: 'ΟΝΟΜΑ ΣΤΗΝ ΥΠΟΓΡΑΦΗ', w: 190, ph: 'Λαγός Ευστάθιος' },
+      { key: 'ΒΑΘΜΟΣ', label: 'ΒΑΘΜΟΣ', list: () => D.vathmoi, upper: true, w: 120 },
+      { key: 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', label: 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', w: 230, upper: true },
+      { key: 'ΟΝΟΜΑ ΣΤΗΝ ΥΠΟΓΡΑΦΗ', label: 'ΟΝΟΜΑ ΣΤΗΝ ΥΠΟΓΡΑΦΗ', w: 210, ph: r => L.onomaYp(txt(r['ΟΝΟΜΑΤΕΠΩΝΥΜΟ']), '') || 'Λαγός Ευστάθιος', help: 'Όπως θες να τυπωθεί το όνομα στις υπογραφές. Κενό = από το ονοματεπώνυμο (χωρίς τόνους).' },
+      { key: 'ΒΑΘΜΟΣ ΣΤΗΝ ΥΠΟΓΡΑΦΗ', label: 'ΒΑΘΜΟΣ ΣΤΗΝ ΥΠΟΓΡΑΦΗ', w: 150, ph: r => L.vathmosYp(txt(r['ΒΑΘΜΟΣ'])), help: 'Όπως θες να τυπωθεί ο βαθμός κάτω από την υπογραφή. Κενό = αυτόματα (φαίνεται αχνά).' },
       { key: 'ΚΙΝΗΤΟ', label: 'ΚΙΝΗΤΟ', w: 110 },
       { key: 'ΠΑΡΑΤΗΡΗΣΕΙΣ', label: 'ΠΑΡΑΤΗΡΗΣΕΙΣ', w: 150 },
-      { key: '_yp', label: 'ΤΥΠΩΝΕΤΑΙ', ro: true, get: r => L.onomaYp(txt(r['ΟΝΟΜΑΤΕΠΩΝΥΜΟ']), txt(r['ΟΝΟΜΑ ΣΤΗΝ ΥΠΟΓΡΑΦΗ'])) + ' · ' + L.vathmosYp(txt(r['ΒΑΘΜΟΣ'])), w: 200 },
+      { key: '_yp', label: 'ΤΥΠΩΝΕΤΑΙ', ro: true, get: r => L.onomaYp(txt(r['ΟΝΟΜΑΤΕΠΩΝΥΜΟ']), txt(r['ΟΝΟΜΑ ΣΤΗΝ ΥΠΟΓΡΑΦΗ'])) + ' · ' + (txt(r['ΒΑΘΜΟΣ ΣΤΗΝ ΥΠΟΓΡΑΦΗ']) || L.vathmosYp(txt(r['ΒΑΘΜΟΣ']))), w: 220 },
     ];
     tableEditor(v, {
       id: 'ste', what: 'Στέλεχος', plural: 'στελέχη', addLabel: 'Νέο στέλεχος', list: D => D.ste,
@@ -263,7 +271,7 @@ A.register('opla', {
     tableEditor(v, {
       id: 'opla', what: 'Όπλο', plural: 'όπλα', addLabel: 'Νέο όπλο', list: D => D.opla.list,
       cols: [
-        { key: 'Vathmos', label: 'ΒΑΘΜΟΣ', type: 'select', options: () => [''].concat(D.vathmoi), w: 90 },
+        { key: 'Vathmos', label: 'ΒΑΘΜΟΣ', list: () => D.vathmoi, upper: true, w: 110 },
         { key: 'Onoma', label: 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', w: 200, list: people, upper: true },
         { key: 'Typos', label: 'ΤΥΠΟΣ ΟΠΛΟΥ', w: 90, list: () => typoi.concat(['G3A3', 'G3A4']) },
         { key: 'Arithmos', label: 'ΑΡΙΘΜΟΣ ΟΠΛΟΥ', w: 100 },
