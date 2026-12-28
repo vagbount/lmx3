@@ -464,7 +464,11 @@ P.mera = function (y, m, d, warn) {
       const synexeia = apo === 1 && (up(onoma) in OURA) && this.testKodAdeias(OURA[up(onoma)]);
       let wApo = null;
       if (!synexeia) wApo = this.wraExodou(st, dA);
-      adeies.push({ Vathmos: vathmos, Onoma: onoma, Apo: stigmi(dA, wApo), Eos: eosLista, Paratir: parLista });
+      // άδεια που ξεκίνησε τον προηγούμενο μήνα: στη λίστα η πραγματική αρχή της και όλες οι μέρες της
+      let dArxi = dA;
+      if (synexeia) { const pr = this.arxiProigoumenou(y, m, onoma, up(OURA[up(onoma)])); if (pr) dArxi = pr; }
+      if (!anoixti && dArxi !== dA) { const nn = dayNum(dEpist) - dayNum(dArxi); parLista = nn + ' ' + (nn === 1 ? 'ημέρα' : 'ημέρες'); }
+      adeies.push({ Vathmos: vathmos, Onoma: onoma, Apo: synexeia ? fmtD(dArxi) : stigmi(dA, wApo), Eos: eosLista, Paratir: parLista });
       if (apo === d) {
         if (synexeia) warn.synexeia.push(onoma + ' (άδεια από τον προηγούμενο μήνα)');
         else {
