@@ -460,14 +460,13 @@ P.mera = function (y, m, d, warn) {
       const nMeres = dayNum(dEpist) - dayNum(dA);
       const eidi = []; for (const k of kodikoi) { const e = KAT[k] && KAT[k].EidosAdeias; if (e && !eidi.includes(e)) eidi.push(e); }
       let eosLista = '', parLista = '';
-      if (!anoixti) { eosLista = stigmi(dEpist, we); parLista = nMeres + ' ' + (nMeres === 1 ? 'ημέρα' : 'ημέρες'); }
+      if (!anoixti) eosLista = stigmi(dEpist, we);   // στις παρατηρήσεις δεν γράφονται πια οι μέρες της άδειας
       const synexeia = apo === 1 && (up(onoma) in OURA) && this.testKodAdeias(OURA[up(onoma)]);
       let wApo = null;
       if (!synexeia) wApo = this.wraExodou(st, dA);
       // άδεια που ξεκίνησε τον προηγούμενο μήνα: στη λίστα η πραγματική αρχή της και όλες οι μέρες της
       let dArxi = dA;
       if (synexeia) { const pr = this.arxiProigoumenou(y, m, onoma, up(OURA[up(onoma)])); if (pr) dArxi = pr; }
-      if (!anoixti && dArxi !== dA) { const nn = dayNum(dEpist) - dayNum(dArxi); parLista = nn + ' ' + (nn === 1 ? 'ημέρα' : 'ημέρες'); }
       adeies.push({ Vathmos: vathmos, Onoma: onoma, Apo: synexeia ? fmtD(dArxi) : stigmi(dA, wApo), Eos: eosLista, Paratir: parLista });
       if (apo === d) {
         if (synexeia) warn.synexeia.push(onoma + ' (άδεια από τον προηγούμενο μήνα)');
