@@ -45,6 +45,22 @@ function parseEp(val, y, m) {
   return dt;
 }
 A.eachDay = eachDay;
+// οι επιλογές της «Επιστροφής από άδεια»: οι μέρες του επόμενου και του μεθεπόμενου μήνα
+function epOpts(cur) {
+  const sel = cur == null || cur === '' ? null : parseEp(fmtEp(cur), A.y, A.m);
+  let h = '<option value="">— δεν ξέρω ακόμα</option>', found = !sel;
+  for (let k = 1; k <= 2; k++) {
+    const y = A.m + k > 12 ? A.y + 1 : A.y, m = (A.m + k - 1) % 12 + 1;
+    h += '<optgroup label="' + A.MHNES[m - 1] + ' ' + y + '">';
+    for (let d = 1; d <= L.daysIn(y, m); d++) {
+      const dt = L.mkDate(y, m, d), on = sel && +sel === +dt; if (on) found = true;
+      h += '<option value="' + fmtDM(dt) + '"' + (on ? ' selected' : '') + '>' + A.MIKRA[dt.getDay()] + ' ' + pad2(d) + '/' + pad2(m) + '</option>';
+    }
+    h += '</optgroup>';
+  }
+  if (!found) h += '<option value="' + esc(fmtEp(cur)) + '" selected>' + esc(fmtEp(cur)) + '</option>';
+  return h;
+}
 function dayStrip(onPick) {
   const N = A.nmer();
   let h = '<nav class="days" id="days" aria-label="Ημέρες">';
@@ -125,7 +141,7 @@ A.register('mera', {
       let ep = '';
       if (yp && (yp.Typos === 'ΑΔΕΙΑ' || yp.Metraei === 'ΑΠΩΝ')) {
         let e = d; while (e < N && L.kodikos(r.d[e]) === kod) e++;
-        if (e === N) ep = '<div class="ep"><label>Επιστροφή από άδεια <input data-ep="' + esc(r.on) + '" value="' + esc(fmtEp(r.ep)) + '" placeholder="ηη/μμ" inputmode="numeric"></label></div>';
+        if (e === N) ep = '<div class="ep"><label>Επιστροφή από άδεια <select data-ep="' + esc(r.on) + '">' + epOpts(r.ep) + '</select></label></div>';
       }
       li += '<li><div class="who">' + esc(r.on) + '</div><div class="what"><b>' + esc(raw) + '</b> · ' + (yp ? esc(A.ypLabel(kod)) : '<span style="color:var(--bad)">εκτός καταλόγου</span>') + (st && st.Vathmos ? ' · ' + esc(st.Vathmos) : '') + '</div><button class="x" data-odel="' + esc(r.on) + '" title="Βγάλε" aria-label="Βγάλε">✕</button>' + ep + '</li>';
     }
@@ -186,10 +202,16 @@ document.addEventListener('change', e => {
     const val = t.value.trim();
     if (val && !/^\d{1,2}\s*[\/.\-]\s*\d{1,2}(\s*[\/.\-]\s*\d{2,4})?$/.test(val)) { t.style.borderColor = 'var(--bad)'; A.toast('Γράψε την ημερομηνία ως ηη/μμ'); return; }
     const name = t.dataset.ep, row = A.eng().oplMina(y, m).find(r => L.up(r.on) === L.up(name)), N = L.daysIn(y, m);
-    const kod = row ? L.kodikos(row.d[N - 1]) : '', ret = parseEp(val, y, m);
-    let filled = 0;
+    const kod = row ? L.kodikos(row.d[N - 1]) : '', ret = parseEp(val, y, m), oldRet = row && row.ep ? parseEp(fmtEp(row.ep), y, m) : null;
+    let filled = 0, cleared = 0;
     A.commit('Επιστροφή ' + name, D => {
       A.oplRow(D, y, m, name).ep = val;
+      // νωρίτερη επιστροφή (ή «δεν ξέρω»): φεύγουν οι μέρες της άδειας που περισσεύουν στον επόμενο μήνα
+      if (kod && oldRet && (!ret || ret < oldRet)) for (let dt = ret && ret > L.mkDate(y, m, N) ? ret : L.mkDate(y, m, N + 1); dt < oldRet; dt = L.mkDate(dt.getFullYear(), dt.getMonth() + 1, dt.getDate() + 1)) {
+        const yy = dt.getFullYear(), mm = dt.getMonth() + 1, dd = dt.getDate(), r2 = A.oplRow(D, yy, mm, name);
+        if (L.kodikos(r2.d[dd - 1]) === kod) { A.setOpl(D, yy, mm, name, dd, ''); cleared++; }
+        if (dd === L.daysIn(yy, mm)) r2.ep = '';
+      }
       // οι μέρες του επόμενου μήνα ως την προηγούμενη της επιστροφής (μόνο όσες είναι κενές)
       if (kod && ret) for (let dt = L.mkDate(y, m, N + 1); dt < ret; dt = L.mkDate(dt.getFullYear(), dt.getMonth() + 1, dt.getDate() + 1)) {
         const yy = dt.getFullYear(), mm = dt.getMonth() + 1, dd = dt.getDate(), r2 = A.oplRow(D, yy, mm, name);
@@ -198,6 +220,7 @@ document.addEventListener('change', e => {
       }
     });
     if (filled) A.toast('Γράφτηκε ' + kod + ' και στον επόμενο μήνα (' + filled + (filled === 1 ? ' μέρα' : ' μέρες') + ').');
+    else if (cleared) A.toast('Σβήστηκαν ' + cleared + (cleared === 1 ? ' μέρα' : ' μέρες') + ' ' + kod + ' από τον επόμενο μήνα.');
   }
 });
 
