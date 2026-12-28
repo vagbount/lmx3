@@ -19,7 +19,32 @@ function steOpts() {
   return out;
 }
 A.codeOpts = codeOpts; A.steOpts = steOpts;
-function untilOpts(d) { let s = ''; for (let x = d; x <= A.nmer(); x++) s += '<option value="' + x + '">' + (x === d ? 'μόνο αυτή' : 'έως ' + A.dayLabel(x)) + '</option>'; return s; }
+// «Ημέρες»: από τη μέρα που βλέπεις μέχρι και τον επόμενο μήνα (τιμή = πόσες μέρες μετά)
+function untilOpts(d) {
+  let s = ''; const N = A.nmer(), ny = A.m === 12 ? A.y + 1 : A.y, nm = A.m === 12 ? 1 : A.m + 1, NN = L.daysIn(ny, nm);
+  for (let x = d; x <= N; x++) s += '<option value="' + (x - d) + '">' + (x === d ? 'μόνο αυτή' : 'έως ' + A.dayLabel(x)) + '</option>';
+  s += '<optgroup label="' + A.MHNES[nm - 1] + ' ' + ny + '">';
+  for (let x = 1; x <= NN; x++) s += '<option value="' + (N - d + x) + '">έως ' + A.MIKRA[L.mkDate(ny, nm, x).getDay()] + ' ' + pad2(x) + '/' + pad2(nm) + '</option>';
+  return s + '</optgroup>';
+}
+// οι μέρες από (y, m, d) και για n μέρες ακόμα, και σε επόμενους μήνες
+function eachDay(y, m, d, n, fn) { for (let i = 0; i <= n; i++) { const dt = L.mkDate(y, m, d + i); fn(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()); } }
+const isAway = kod => { const yp = A.eng().KAT[L.kodikos(kod)]; return !!(yp && (yp.Typos === 'ΑΔΕΙΑ' || yp.Metraei === 'ΑΠΩΝ')); };
+const fmtDM = dt => pad2(dt.getDate()) + '/' + pad2(dt.getMonth() + 1) + '/' + dt.getFullYear();
+// άδεια που περνάει στον επόμενο μήνα: σε κάθε μήνα που φτάνει ως το τέλος του, γράφεται η μέρα επιστροφής
+function setEpistrofi(D, y, m, d, n, name) {
+  const ret = L.mkDate(y, m, d + n + 1);
+  eachDay(y, m, d, n, (yy, mm, dd) => { if (dd === L.daysIn(yy, mm) && L.mkDate(yy, mm, dd + 1) < ret) A.oplRow(D, yy, mm, name).ep = fmtDM(ret); });
+}
+// «Επιστροφή από άδεια» γραμμένη με το χέρι: γεμίζει και τις κενές μέρες του επόμενου μήνα ως την προηγούμενη της επιστροφής
+function parseEp(val, y, m) {
+  const x = /^(\d{1,2})\s*[\/.\-]\s*(\d{1,2})(?:\s*[\/.\-]\s*(\d{2,4}))?$/.exec(String(val || '').trim()); if (!x) return null;
+  let yy = x[3] ? +x[3] : y; if (yy < 100) yy += 2000;
+  let dt = L.mkDate(yy, +x[2], +x[1]);
+  if (!x[3] && dt <= L.mkDate(y, m, L.daysIn(y, m))) dt = L.mkDate(yy + 1, +x[2], +x[1]);
+  return dt;
+}
+A.eachDay = eachDay;
 function dayStrip(onPick) {
   const N = A.nmer();
   let h = '<nav class="days" id="days" aria-label="Ημέρες">';
@@ -144,22 +169,35 @@ document.addEventListener('click', e => {
   else if (t.dataset.odel) { const n = t.dataset.odel; A.commit('Βγήκε ' + n + ' ' + d + '/' + m, D => A.setOpl(D, y, m, n, d, '')); }
   else if (t.id === 'sAdd') {
     const k = $('sK').value, n = $('sP').value, u = +$('sU').value; if (!k || !n) return;
-    A.commit(k + ': ' + n, D => { for (let x = d; x <= u; x++) A.setSte(D, y, m, k, x, n); });
+    A.commit(k + ': ' + n, D => eachDay(y, m, d, u, (yy, mm, dd) => A.setSte(D, yy, mm, k, dd, n)));
   } else if (t.id === 'oAdd') {
     const n = $('oP').value, k = $('oK').value, u = +$('oU').value; if (!k || !n) return;
-    A.commit(n + ': ' + k, D => { for (let x = d; x <= u; x++) A.setOpl(D, y, m, n, x, k); });
+    A.commit(n + ': ' + k, D => { eachDay(y, m, d, u, (yy, mm, dd) => A.setOpl(D, yy, mm, n, dd, k)); if (isAway(k)) setEpistrofi(D, y, m, d, u, n); });
+    if (L.mkDate(y, m, d + u).getMonth() + 1 !== m) A.toast('Γράφτηκε και στον επόμενο μήνα, ως ' + fmtDM(L.mkDate(y, m, d + u)) + '.');
   } else if (t.dataset.quick) A.quickPrint(t.dataset.quick, [d]);
 });
 document.addEventListener('change', e => {
   if (A.page !== 'mera') return;
   const t = e.target, y = A.y, m = A.m, d = A.d;
   if (t.dataset.sig) {
-    const u = +$('gU').value || d;
-    A.commit('Υπογραφές ' + d + '/' + m, D => { for (let x = d; x <= u; x++) A.setSte(D, y, m, t.dataset.sig, x, t.value); });
+    const u = +$('gU').value || 0;
+    A.commit('Υπογραφές ' + d + '/' + m, D => eachDay(y, m, d, u, (yy, mm, dd) => A.setSte(D, yy, mm, t.dataset.sig, dd, t.value)));
   } else if (t.dataset.ep != null) {
     const val = t.value.trim();
     if (val && !/^\d{1,2}\s*[\/.\-]\s*\d{1,2}(\s*[\/.\-]\s*\d{2,4})?$/.test(val)) { t.style.borderColor = 'var(--bad)'; A.toast('Γράψε την ημερομηνία ως ηη/μμ'); return; }
-    A.commit('Επιστροφή ' + t.dataset.ep, D => { A.oplRow(D, y, m, t.dataset.ep).ep = val; });
+    const name = t.dataset.ep, row = A.eng().oplMina(y, m).find(r => L.up(r.on) === L.up(name)), N = L.daysIn(y, m);
+    const kod = row ? L.kodikos(row.d[N - 1]) : '', ret = parseEp(val, y, m);
+    let filled = 0;
+    A.commit('Επιστροφή ' + name, D => {
+      A.oplRow(D, y, m, name).ep = val;
+      // οι μέρες του επόμενου μήνα ως την προηγούμενη της επιστροφής (μόνο όσες είναι κενές)
+      if (kod && ret) for (let dt = L.mkDate(y, m, N + 1); dt < ret; dt = L.mkDate(dt.getFullYear(), dt.getMonth() + 1, dt.getDate() + 1)) {
+        const yy = dt.getFullYear(), mm = dt.getMonth() + 1, dd = dt.getDate(), r2 = A.oplRow(D, yy, mm, name);
+        if (!String(r2.d[dd - 1] || '').trim()) { A.setOpl(D, yy, mm, name, dd, kod); filled++; }
+        if (dd === L.daysIn(yy, mm) && L.mkDate(yy, mm, dd + 1) < ret) r2.ep = fmtDM(ret);
+      }
+    });
+    if (filled) A.toast('Γράφτηκε ' + kod + ' και στον επόμενο μήνα (' + filled + (filled === 1 ? ' μέρα' : ' μέρες') + ').');
   }
 });
 
