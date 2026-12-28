@@ -134,7 +134,7 @@ function openEd(pi, ui, at) {
   for (const p of P.all) [p.on, p.yp, p.v, p.vy].forEach(x => { if (x) forms.add(x); });
   (A.D.vathmoi || []).forEach(x => forms.add(x));
   const pop = document.createElement('div'); pop.className = 'edpop';
-  pop.innerHTML = '<div class="h">' + (un.add ? 'Δικό σου κείμενο' : un.slot ? 'Κενό κελί' : 'Αρχικό: «' + esc(un.text) + '»') + '</div>' +
+  pop.innerHTML = '<div class="edhead"><div class="h">' + (un.add ? 'Δικό σου κείμενο' : un.slot ? 'Κενό κελί' : 'Αρχικό: «' + esc(un.text) + '»') + '</div><button class="ghost" id="epX" title="Κλείσιμο" aria-label="Κλείσιμο">✕</button></div>' +
     '<input id="epT" list="epDl" autocomplete="off" spellcheck="false" value="' + esc(un.cur) + '" aria-label="Κείμενο">' +
     '<datalist id="epDl">' + [...forms].map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
     '<select id="epP" aria-label="Άτομο από τη δύναμη"><option value="">Άτομο από τη δύναμη…</option><optgroup label="Στελέχη">' + P.ste.map((p, i) => '<option value="s' + i + '">' + esc(p.v + ' ' + p.on) + '</option>').join('') + '</optgroup><optgroup label="Οπλίτες">' + P.opl.map((p, i) => '<option value="o' + i + '">' + esc(p.v + ' ' + p.on) + '</option>').join('') + '</optgroup></select>' +
@@ -143,7 +143,7 @@ function openEd(pi, ui, at) {
     '<div class="btnrow"><button id="epB" class="' + (EP.b ? 'on' : '') + '" title="Έντονα"><b>B</b></button><button id="epSm" title="Μικρότερα">A−</button><button id="epLg" title="Μεγαλύτερα">A+</button><span class="note" id="epK"></span><span class="sp"></span>' +
     (un.edited ? '<button id="epReset" title="Όπως ήταν">' + (un.add ? 'Διαγραφή' : 'Επαναφορά') + '</button>' : '') +
     (!un.add && !un.slot ? '<button id="epDel" title="Να μη φαίνεται">Σβήσιμο</button>' : '') +
-    '<button class="pri" id="epOk">Εντάξει</button></div><div class="note" style="margin-top:6px"><kbd>Enter</kbd> εντάξει · <kbd>Esc</kbd> άκυρο</div>';
+    '<button id="epNo">Άκυρο</button><button class="pri" id="epOk">Εντάξει</button></div><div class="note" style="margin-top:6px"><kbd>Enter</kbd> εντάξει · <kbd>Esc</kbd> ή πάτημα έξω: άκυρο</div>';
   document.body.appendChild(pop);
   EP.pop = pop;
   EP.at = at || document.querySelector('.edov[data-pi="' + pi + '"] .eu[data-ui="' + ui + '"]').getBoundingClientRect();
@@ -241,6 +241,7 @@ document.addEventListener('click', e => {
     }
     if (EP) {
       if (b.id === 'epOk') { okEd(); return; }
+      if (b.id === 'epX' || b.id === 'epNo') { closeEd(); return; }
       if (b.id === 'epB') { EP.b = !EP.b; showK(); return; }
       if (b.id === 'epSm' || b.id === 'epLg') { const up = b.id === 'epLg'; if (EP.un.add) EP.sz = Math.max(5, Math.min(30, EP.sz + (up ? 0.5 : -0.5))); else EP.k = Math.max(0.5, Math.min(2, EP.k + (up ? 0.05 : -0.05))); showK(); return; }
       if (b.id === 'epDel') { $('epT').value = ''; okEd(); return; }
@@ -251,6 +252,8 @@ document.addEventListener('click', e => {
   const eu = t.closest('.eu');
   if (eu) { openEd(+eu.parentNode.dataset.pi, +eu.dataset.ui); return; }
   const ov = t.closest('.edov');
+  // με ανοιχτό παράθυρο, πάτημα σε άδειο σημείο απλώς το κλείνει (νέο κείμενο: με δεύτερο πάτημα)
+  if (ov && EP) { closeEd(); return; }
   if (ov && CUR) {
     const r = ov.getBoundingClientRect(), x = (e.clientX - r.left) / CUR.k, y = (e.clientY - r.top) / CUR.k;
     openAdd(+ov.dataset.pi, x, y, { left: e.clientX, bottom: e.clientY, top: e.clientY });

@@ -230,3 +230,6 @@ dialog .btnrow{justify-content:flex-end;margin-top:16px}
 .edpop label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px}
 .edpop label.chk input{width:auto;min-height:0;margin-top:2px;flex:none}
 .kapp{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.kapp h3{font-size:14px;margin:0 0 6px}
+.edpop .edhead{display:flex;align-items:center;gap:6px}
+.edpop .edhead .h{flex:1;min-width:0}
+.edpop #epX{min-height:28px;padding:0 8px;font-size:15px;line-height:1}
